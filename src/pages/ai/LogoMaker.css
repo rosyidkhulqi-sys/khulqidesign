@@ -63,7 +63,8 @@
 .lg-card:hover { border-color: rgba(255, 255, 255, 0.3); }
 /* picked: a thin white ring just outside the card, on the dark gap, so it
    shows on a white logo as well as a dark one (Apple's and Figma's way) */
-.lg-card.on { outline: 2px solid var(--white); outline-offset: 3px; }
+.lg-card.on,
+.lg-card.on:hover { outline: 2px solid var(--white); outline-offset: 3px; border-color: transparent; }
 .lg-card svg { display: block; width: 100%; height: 100%; }
 
 .lg-bar { display: flex; align-items: center; gap: 14px; }
