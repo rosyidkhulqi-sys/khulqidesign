@@ -132,23 +132,82 @@ const MOCKUPS = [
   { code: "KD-MK-4830050", title: "Paper bag and letterhead", premium: true },
 ];
 
-// the logo on every design area of a mockup, fitted whole (as the Studio
-// starts it)
-async function mockupWith(logo, code) {
-  const { kit, images } = await loadKit(mockupKitUrl(code), loadImage, makeCanvas);
+// What goes on a mockup's design area: stationery (a letterhead, a card)
+// gets a real layout, the logo small in its corner with the brand's name and
+// [placeholder] lines; anything else (a cup, a mug, a bag) the logo alone.
+const STATIONERY = /letter|sheet|card|paper(?! bag)|note/i;
+
+function stationery(img, [w, h], { name, font, letter }) {
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext("2d");
+  const m = Math.round(Math.min(w, h) * 0.09);
+  const lh = h * (letter ? 0.14 : 0.3);
+  const ls = Math.min((w * 0.45) / img.width, lh / img.height);
+  ctx.drawImage(img, m, m, img.width * ls, img.height * ls);
+  ctx.fillStyle = INK;
+  ctx.textBaseline = "top";
+  if (letter) {
+    // a letter: greeting, body lines, a contact footer
+    const body = m + lh + h * 0.08;
+    ctx.font = `600 ${Math.round(h * 0.04)}px "${font}", Inter, sans-serif`;
+    ctx.fillText("[Dear customer,]", m, body);
+    ctx.fillStyle = "#B9B4AB";
+    const line = h * 0.032;
+    for (let i = 0; i < 8; i++) ctx.fillRect(m, body + h * 0.08 + i * line * 1.9, (w - 2 * m) * (i % 3 === 2 ? 0.62 : 0.94), line * 0.55);
+    ctx.fillStyle = INK;
+    ctx.font = `${Math.round(h * 0.028)}px "${font}", Inter, sans-serif`;
+    ctx.fillText(`[${name.toLowerCase().replace(/[^a-z0-9]+/g, "")}.com]   [+00 000 000 000]`, m, h - m - h * 0.03);
+  } else {
+    // a card: name and title, contacts at the foot
+    ctx.font = `700 ${Math.round(h * 0.085)}px "${font}", Inter, sans-serif`;
+    ctx.fillText("[Your Name]", m, h - m - h * 0.34);
+    ctx.font = `${Math.round(h * 0.055)}px "${font}", Inter, sans-serif`;
+    ctx.fillStyle = MUTE;
+    ctx.fillText("[Job title]", m, h - m - h * 0.23);
+    ctx.fillStyle = INK;
+    ctx.fillText(`[email@${name.toLowerCase().replace(/[^a-z0-9]+/g, "")}.com]`, m, h - m - h * 0.1);
+  }
+  return c;
+}
+
+// the logo fitted whole into a design area, centered
+function fittedLogo(img, [w, h]) {
+  const c = makeCanvas(w, h);
+  const s = Math.min(w / img.width, h / img.height);
+  c.getContext("2d").drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s);
+  return c;
+}
+
+// a canvas as a small data URL, kept with the mockup for the Studio
+function keep(canvas, max = 1200) {
+  const s = Math.min(1, max / Math.max(canvas.width, canvas.height));
+  const c = makeCanvas(canvas.width * s, canvas.height * s);
+  c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height);
+  return c.toDataURL("image/png");
+}
+
+// the mockup with the logo (or stationery) on its design areas: its picture,
+// and what the Studio needs to edit it again (kdMockup)
+async function mockupWith(logo, m, { name, font }) {
+  const { kit, images } = await loadKit(mockupKitUrl(m.code), loadImage, makeCanvas);
   const img = await loadImage(logo);
-  const designs = kit.designs.map((d) => {
-    const [w, h] = d.content;
-    const c = makeCanvas(w, h);
-    const s = Math.min(w / img.width, h / img.height);
-    c.getContext("2d").drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s);
-    return c;
-  });
+  const designs = kit.designs.map((d) => (STATIONERY.test(d.name)
+    ? stationery(img, d.content, { name, font, letter: /letter|sheet/i.test(d.name) })
+    : fittedLogo(img, d.content)));
   const out = renderMockup({ kit, images, designs, makeCanvas });
   const s = Math.min(1, 1600 / out.width);
   const small = makeCanvas(out.width * s, out.height * s);
   small.getContext("2d").drawImage(out, 0, 0, small.width, small.height);
-  return small.toDataURL("image/jpeg", 0.86);
+  return {
+    shot: small.toDataURL("image/jpeg", 0.86),
+    kdMockup: {
+      code: m.code,
+      title: m.title,
+      premium: m.premium,
+      designs: designs.map((d) => ({ src: keep(d), s: 100, x: 0, y: 0 })),
+      areas: kit.designs.map((d) => d.name),
+    },
+  };
 }
 
 /**
@@ -429,14 +488,16 @@ export async function buildGuidePages(source, onStep = () => {}) {
   // 14-16 mockups
   for (const m of MOCKUPS) {
     onStep(`Putting the logo on the ${m.title.toLowerCase()}`);
-    let shot;
+    let made;
     try {
-      shot = await mockupWith(logo, m.code);
+      made = await mockupWith(logo, m, { name: brand, font: fontB });
     } catch {
       continue; // a mockup that can't be reached is left out
     }
     const p = page("05 — In use", m.title);
-    const art = await picture(shot, M, 270, W - 2 * M, 680);
+    const art = await picture(made.shot, M, 270, W - 2 * M, 680);
+    // a mockup like any other: Edit in Studio, double-click
+    art.kdMockup = made.kdMockup;
     if (m.premium) art.kdPremium = true;
     p.objects.push(art);
     pages.push(p);
@@ -460,7 +521,7 @@ export async function buildGuidePages(source, onStep = () => {}) {
     const c = new StaticCanvas(undefined, { width: W, height: H, renderOnAddRemove: false });
     c.backgroundColor = ground;
     objects.forEach((o) => c.add(o));
-    out.push(c.toObject(["kdPremium"]));
+    out.push(c.toObject(["kdPremium", "kdMockup"]));
     c.dispose();
   }
   return out;
