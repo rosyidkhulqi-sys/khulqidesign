@@ -1405,6 +1405,7 @@
   cursor: pointer;
 }
 .ct-back-logos:hover { color: white; border-color: rgba(255, 255, 255, 0.3); }
+.pp-guide-list { margin: 0 0 14px; padding-left: 18px; color: #aeb3ba; font-size: 13px; line-height: 1.7; }
 .ms-close:hover { color: white; border-color: rgba(255, 255, 255, 0.3); }
 .ms-error { margin: 0 0 12px; color: #ff8a8f; font-size: 13px; }
 .ms-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }

@@ -46,6 +46,9 @@ import { handleShortcut } from "./createShortcuts";
 import { beginDraw, dragDraw, endDraw, isDrawTool, setCanvasTool } from "./createDrawTools";
 import MockupStudio from "./mockup/MockupStudio";
 import MockupSection from "./props/MockupSection";
+import GuideSection from "./props/GuideSection";
+import { brandSource } from "./brand/brandSource";
+import { GUIDE_BOARD, buildGuidePages } from "./brand/brandPages";
 import { pageImage } from "./mockup/pageImage";
 import { openLogoMaker, readLogoSession } from "../ai/logoSession";
 import useStagePan from "./useStagePan";
@@ -428,6 +431,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   // "Put this page on a mockup" from the dock: the next mockup picked in
   // Elements gets the open page
   const pagePending = useRef(false);
+  // the brand guideline being made: the step shown, or null
+  const [guideBusy, setGuideBusy] = useState(null);
   // Elements opened on a view from outside (the dock's Mockup): remounts the
   // panel on it
   const [elementsView, setElementsView] = useState({ view: null, n: 0 });
@@ -1726,6 +1731,35 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       pages: currentPages(),
       target: null,
     });
+  };
+
+  // a brand guideline from the logo (the selected element, or this page
+  // without its background), opened as a new design of editable slides
+  const makeGuideline = async () => {
+    if (guideBusy) return;
+    stopTextEditing();
+    const obj = fc.current?.getActiveObject();
+    setGuideBusy("Reading the logo");
+    try {
+      const source = await brandSource({
+        obj: obj && !obj.kdMockup ? obj : null,
+        page: currentPages()[pagesRef.current.index],
+        board: boardRef.current,
+        fallbackName: name,
+      });
+      const pages = await buildGuidePages(source, setGuideBusy);
+      flushSave();
+      switchProject(null);
+      renameDesign(`${source.name} brand guidelines`);
+      await restore({ w: GUIDE_BOARD.w, h: GUIDE_BOARD.h, pages }, 0);
+      rememberPage(0);
+      setShowNew(false);
+      resetHistory();
+      commit();
+    } catch (e) {
+      window.alert(e.message || "The brand guideline couldn't be made. Try again.");
+    }
+    setGuideBusy(null);
   };
 
   // the dock's Mockup without a mockup selected: Elements → Mockups opens on
@@ -3066,6 +3100,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     // the mockup editor for a mockup on the page; otherwise the way to put
     // the page or the selection on one (picked in Elements, on the left)
     ["mockup", "Mockup", "dockMockup", !cropping, 3],
+    // a brand guideline from the logo, as a new design
+    ["guide", "Guideline", "dockGuide", !cropping, 3],
   ];
   const dockOpen = dockSections.filter(([, , , on]) => on).map(([id]) => id);
   // picked in the dock for this selection, else the selection's own section
@@ -3079,7 +3115,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     sectionClass, shapeBar, locked, cropping, active, shapeCorner, setShapeCorner, setShapeSides, setShapeWeight, setShapeColor,
     isLine, lineStyle, unit, setProp, adjustImage, canPremium, render, isText, setCase, pickFromPage, openColorEditor,
     isSelection, alignTo, distribute, setSize, lockRatio, setLockRatio, isGroup, group, ungroup, arrange,
-    shadowAmount, setShadow, setOpacity, setBlend, animOf, playing, setAnim, stopPlay, play, openMockup, showMockups,
+    shadowAmount, setShadow, setOpacity, setBlend, animOf, playing, setAnim, stopPlay, play, openMockup, showMockups, makeGuideline, guideBusy,
   };
 
   // place the quick-action toolbar above the selection (below it near the top edge)
@@ -3868,6 +3904,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
               />
             ) : !active && dockSection === "mockup" ? (
               <MockupSection ed={ed} />
+            ) : !active && dockSection === "guide" ? (
+              <GuideSection ed={ed} />
             ) : !active ? (
               <>
                 <p className="cp-label">Artboard</p>

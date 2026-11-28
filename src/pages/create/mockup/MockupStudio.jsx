@@ -15,20 +15,8 @@ import { mockupKitUrl } from "../../../data/mockupKits";
 import { askLogin } from "../../../lib/authGate";
 import { pageImage } from "./pageImage";
 import Icon from "../CreateIcons";
+import { loadImage, makeCanvas } from "./imageTools";
 
-const makeCanvas = (w, h) => {
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(w));
-  c.height = Math.max(1, Math.round(h));
-  return c;
-};
-const loadImage = (src) => new Promise((resolve, reject) => {
-  const img = new Image();
-  img.crossOrigin = "anonymous";
-  img.onload = () => resolve(img);
-  img.onerror = () => reject(new Error("A picture of the mockup couldn't be loaded."));
-  img.src = src;
-});
 
 // where a picture sits in its design area: size in % of fitting whole
 // (100), and an offset in % of the area from the center

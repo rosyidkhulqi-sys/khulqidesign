@@ -9,6 +9,7 @@ import AlignSection from "./AlignSection";
 import PositionSection from "./PositionSection";
 import EffectsSection from "./EffectsSection";
 import AnimateSection from "./AnimateSection";
+import GuideSection from "./GuideSection";
 
 export default function DockSections({ ed }) {
   return (
@@ -22,6 +23,7 @@ export default function DockSections({ ed }) {
       <PositionSection ed={ed} />
       <EffectsSection ed={ed} />
       <AnimateSection ed={ed} />
+      <GuideSection ed={ed} />
     </>
   );
 }
