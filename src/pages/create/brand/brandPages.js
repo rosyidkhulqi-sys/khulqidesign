@@ -44,10 +44,10 @@ const cmykOf = (hex) => {
 
 /* ---------- pictures ---------- */
 
-// the logo in two tones, keeping every detail: its dark parts take `dark`
-// and its light parts `light` (by brightness, softly in between). A reversed
-// logo is twoTone(logo, white, ink): a black badge with a white symbol turns
-// white with an ink symbol, instead of a blank white disc.
+// the logo in two tones, keeping every detail: its marks take `dark` and its
+// near-white parts `light` (softly in between). A reversed logo is
+// twoTone(logo, white, ink): thin gold lines and black text turn white, and a
+// black badge with a white symbol turns white with an ink symbol.
 async function twoTone(logo, dark, light) {
   const img = await loadImage(logo);
   const c = makeCanvas(img.width, img.height);
@@ -60,7 +60,9 @@ async function twoTone(logo, dark, light) {
   for (let i = 0; i < px.length; i += 4) {
     if (!px[i + 3]) continue;
     const lum = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
-    const t = Math.min(1, Math.max(0, (lum - 0.35) / 0.3));
+    // only near-white parts count as light (a white symbol inside a dark
+    // badge); every color, gold or red or navy, is part of the mark
+    const t = Math.min(1, Math.max(0, (lum - 0.82) / 0.1));
     px[i] = dr + (lr - dr) * t;
     px[i + 1] = dg + (lg - dg) * t;
     px[i + 2] = db + (lb - db) * t;

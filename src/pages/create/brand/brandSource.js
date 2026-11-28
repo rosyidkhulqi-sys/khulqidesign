@@ -97,6 +97,9 @@ export async function brandSource({ obj, page, board, fallbackName }) {
   const colors = distinct([...vector, ...pictureColors(img)], 4);
   const texts = textsOf(objects);
   const fonts = [...new Set(texts.sort((a, b) => b.size - a.size).map((t) => t.font).filter(Boolean))].slice(0, 2);
-  const name = texts[0]?.text.split("\n")[0] || fallbackName.replace(/\s+logo$/i, "") || "Your brand";
+  // a logo that's a picture has no text to read: the design's name if it was
+  // given one, else a placeholder to fill in
+  const named = fallbackName && !/^untitled/i.test(fallbackName) ? fallbackName.replace(/\s+(logo|brand guidelines)$/i, "") : "";
+  const name = texts[0]?.text.split("\n")[0] || named || "[Brand name]";
   return { logo, width: img.width, height: img.height, colors, fonts: fonts.length ? fonts : ["Inter"], name };
 }
