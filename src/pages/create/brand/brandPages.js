@@ -44,15 +44,28 @@ const cmykOf = (hex) => {
 
 /* ---------- pictures ---------- */
 
-// the logo in one color, keeping its shape (white for dark grounds)
-async function mono(logo, color) {
+// the logo in two tones, keeping every detail: its dark parts take `dark`
+// and its light parts `light` (by brightness, softly in between). A reversed
+// logo is twoTone(logo, white, ink): a black badge with a white symbol turns
+// white with an ink symbol, instead of a blank white disc.
+async function twoTone(logo, dark, light) {
   const img = await loadImage(logo);
   const c = makeCanvas(img.width, img.height);
   const ctx = c.getContext("2d");
   ctx.drawImage(img, 0, 0);
-  ctx.globalCompositeOperation = "source-in";
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, c.width, c.height);
+  const data = ctx.getImageData(0, 0, c.width, c.height);
+  const px = data.data;
+  const [dr, dg, db] = rgbOf(dark);
+  const [lr, lg, lb] = rgbOf(light);
+  for (let i = 0; i < px.length; i += 4) {
+    if (!px[i + 3]) continue;
+    const lum = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
+    const t = Math.min(1, Math.max(0, (lum - 0.35) / 0.3));
+    px[i] = dr + (lr - dr) * t;
+    px[i + 1] = dg + (lg - dg) * t;
+    px[i + 2] = db + (lb - db) * t;
+  }
+  ctx.putImageData(data, 0, 0);
   return c.toDataURL("image/png");
 }
 
@@ -119,14 +132,15 @@ const MOCKUPS = [
   { code: "KD-MK-4830050", title: "Paper bag and letterhead", premium: true },
 ];
 
-// the logo on every design area of a mockup, at 70% of fitting whole
+// the logo on every design area of a mockup, fitted whole (as the Studio
+// starts it)
 async function mockupWith(logo, code) {
   const { kit, images } = await loadKit(mockupKitUrl(code), loadImage, makeCanvas);
   const img = await loadImage(logo);
   const designs = kit.designs.map((d) => {
     const [w, h] = d.content;
     const c = makeCanvas(w, h);
-    const s = Math.min(w / img.width, h / img.height) * 0.7;
+    const s = Math.min(w / img.width, h / img.height);
     c.getContext("2d").drawImage(img, (w - img.width * s) / 2, (h - img.height * s) / 2, img.width * s, img.height * s);
     return c;
   });
@@ -148,14 +162,18 @@ export async function buildGuidePages(source, onStep = () => {}) {
   // the brand's own colors, the most colorful first; ink and paper join as
   // neutrals
   const own = [...source.colors].sort((a, b) => saturation(b) - saturation(a));
-  const primary = own.find((c) => saturation(c) > 0.25) ?? own[0] ?? INK;
+  // a black-and-white logo has no brand color: its darkest color leads, and
+  // the pages that show a brand-color ground leave it out
+  const colorful = own.find((c) => saturation(c) > 0.25);
+  const hasBrandColor = Boolean(colorful);
+  const primary = colorful ?? [...own].sort((a, b) => luminance(a) - luminance(b))[0] ?? INK;
   const palette = [...new Set([primary, ...own.filter((c) => c !== primary)])].slice(0, 3);
   const neutrals = [INK, PAPER].filter((n) => !palette.includes(n.toLowerCase()));
 
   onStep("Preparing the logo");
   const logo = await sized(source.logo, 900);
-  const white = await mono(logo, "#FFFFFF");
-  const black = await mono(logo, INK);
+  const white = await twoTone(logo, "#FFFFFF", INK);
+  const black = await twoTone(logo, INK, "#FFFFFF");
   const onPrimary = isDark(primary) ? white : black;
 
   const pages = [];
@@ -285,12 +303,15 @@ export async function buildGuidePages(source, onStep = () => {}) {
   // 8 on backgrounds
   {
     const p = page("02 — Logo", "Logo on backgrounds");
-    const cw = (W - 2 * M - 90) / 4;
-    const grounds = [["#FFFFFF", logo, "White"], [PAPER, logo, "Paper"], [primary, onPrimary, "Brand color"], [INK, white, "Dark"]];
+    const count = hasBrandColor ? 4 : 3;
+    const cw = (W - 2 * M - 30 * (count - 1)) / count;
+    const grounds = [["#FFFFFF", logo, "White"], [PAPER, logo, "Paper"], ...(hasBrandColor ? [[primary, onPrimary, "Brand color"]] : []), [INK, white, "Dark"]];
     for (const [i, [ground, art, name]] of grounds.entries()) {
       const left = M + i * (cw + 30);
+      // light grounds get an edge, so they read on the paper page
+      const light = !isDark(ground);
       p.objects.push(
-        box(left, 300, cw, 480, ground, { stroke: ground === "#FFFFFF" ? LINE : null, strokeWidth: ground === "#FFFFFF" ? 2 : 0 }),
+        box(left, 300, cw, 480, ground, { stroke: light ? LINE : null, strokeWidth: light ? 2 : 0 }),
         await picture(art, left + 40, 420, cw - 80, 240),
         text(name, { left, top: 806, width: cw, size: 22, weight: 600 }),
       );
@@ -303,7 +324,7 @@ export async function buildGuidePages(source, onStep = () => {}) {
     const p = page("02 — Logo", "Logo misuse");
     const cw = (W - 2 * M - 60) / 3;
     const ch = 250;
-    const wrong = await mono(logo, "#00B8F0");
+    const wrong = await twoTone(logo, "#00B8F0", "#FFE14D");
     const cases = [
       ["Don't stretch or squash it", async (l, t) => {
         const o = await picture(logo, l + 60, t + 50, cw - 120, ch - 100);
