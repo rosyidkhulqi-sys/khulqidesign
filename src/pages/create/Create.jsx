@@ -3245,23 +3245,15 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
           <span className="ct-size">{board.w} × {board.h} px</span>
 
-          {/* the whole library, one click away: Templates, Icons, Photos and
-              Mockups open here in the panel, the other libraries in a new tab
-              so the design stays open */}
+          {/* the marketplace, as Figma's Community: every library opens its
+              full page in a new tab, so the design stays open; assets go into
+              the design from the panels on the left */}
           <AssetsMenu
             page="create"
             go={siteLink}
             buttonClass="ct-btn ct-assets"
             align="right"
             onPick={(lib, e) => {
-              if (lib.page === "templates") { openTab("templates"); return true; }
-              // libraries Create holds open right on their part of Elements
-              const inElements = { icons: "icons", photos: "stock-photos", mockups: "mockups" }[lib.page];
-              if (inElements) {
-                openTab("elements");
-                setElementsView((v) => ({ view: inElements, n: v.n + 1 }));
-                return true;
-              }
               if (e.metaKey || e.ctrlKey || e.shiftKey) return false;
               window.open(pathFor(lib.page), "_blank", "noopener");
               return true;
