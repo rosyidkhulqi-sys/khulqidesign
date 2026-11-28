@@ -1423,6 +1423,8 @@
 .ms-slot-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; }
 .ms-slot-head span { color: #929497; font-variant-numeric: tabular-nums; }
 .ms-slot-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* a design's size and place in its area */
+.ms-place { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .ms-slot-actions button,
 .ms-slot-actions select,
 .ms-actions button {

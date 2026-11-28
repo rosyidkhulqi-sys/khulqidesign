@@ -9,7 +9,7 @@
 // page"; onAdd(picture, designs, areas, { newPage }); onKeep(designs) on
 // close and add, so the mockup opens with them next time; onClose; user:
 // who's signed in (downloads ask to sign in first, as everywhere).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { loadKit, renderMockup } from "../../../lib/mockupRender";
 import { mockupKitUrl } from "../../../data/mockupKits";
 import { askLogin } from "../../../lib/authGate";
@@ -30,16 +30,24 @@ const loadImage = (src) => new Promise((resolve, reject) => {
   img.src = src;
 });
 
-// a picture fitted whole into a design area of the given shape (contain,
-// centered), so a logo on a clear background sits on the surface itself
-function fitted(img, [w, h]) {
+// where a picture sits in its design area: size in % of fitting whole
+// (100), and an offset in % of the area from the center
+const PLACED = { s: 100, x: 0, y: 0 };
+
+// a picture placed in a design area of the given shape: fitted whole and
+// centered at 100%, then sized and moved, so a logo on a clear background
+// sits on the surface itself
+function fitted(img, [w, h], { s: size = 100, x = 0, y = 0 } = PLACED) {
   const c = makeCanvas(w, h);
-  const s = Math.min(w / img.width, h / img.height);
+  const s = Math.min(w / img.width, h / img.height) * (size / 100);
   const dw = img.width * s;
   const dh = img.height * s;
-  c.getContext("2d").drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  c.getContext("2d").drawImage(img, (w - dw) / 2 + (x / 100) * w, (h - dh) / 2 + (y / 100) * h, dw, dh);
   return c;
 }
+
+// a saved design: { src, s, x, y }, or an older plain data URL
+const savedOf = (d) => (typeof d === "string" ? { src: d, ...PLACED } : d);
 
 // a canvas as a smaller data URL, for keeping in the design
 function shrink(canvas, maxSide, type = "image/webp", quality = 0.9) {
@@ -54,8 +62,14 @@ function shrink(canvas, maxSide, type = "image/webp", quality = 0.9) {
 export default function MockupStudio({ mockup, designs: savedDesigns = [], fill = null, pages = [], board, onAdd, onClose, onKeep, user, editing = false }) {
   const [kit, setKit] = useState(null);
   const [error, setError] = useState(null);
-  // per design area: a canvas fitted to it, or null for the mockup's sample
-  const [designs, setDesigns] = useState([]);
+  // per design area: the picture put on it (null for the mockup's sample),
+  // and where it sits (size and offset)
+  const [sources, setSources] = useState([]);
+  const [placed, setPlaced] = useState([]);
+  const designs = useMemo(
+    () => (kit ? sources.map((src, n) => (src ? fitted(src, kit.kit.designs[n].content, placed[n]) : null)) : []),
+    [kit, sources, placed],
+  );
   const [busy, setBusy] = useState(null);
   const preview = useRef(null);
   const fileFor = useRef(null);
@@ -67,13 +81,12 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
     loadKit(mockupKitUrl(mockup.code), loadImage, makeCanvas)
       .then(async (loaded) => {
         const filler = fill ? await loadImage(fill).catch(() => null) : null;
-        const restored = await Promise.all(loaded.kit.designs.map((d, n) => {
-          if (filler) return fitted(filler, d.content);
-          return savedDesigns[n] ? loadImage(savedDesigns[n]).then((img) => fitted(img, d.content)).catch(() => null) : null;
-        }));
+        const saved = loaded.kit.designs.map((_, n) => (filler ? null : savedDesigns[n] ? savedOf(savedDesigns[n]) : null));
+        const restored = await Promise.all(saved.map((d) => (filler || (d ? loadImage(d.src).catch(() => null) : null))));
         if (!alive) return;
         setKit(loaded);
-        setDesigns(restored);
+        setSources(restored);
+        setPlaced(saved.map((d) => (d ? { s: d.s ?? 100, x: d.x ?? 0, y: d.y ?? 0 } : { ...PLACED })));
       })
       .catch((e) => alive && setError(e.message || "This mockup couldn't be opened."));
     return () => { alive = false; };
@@ -91,11 +104,12 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
     c.getContext("2d").drawImage(out, 0, 0);
   }, [kit, designs]);
 
-  const setDesign = (n, canvas) => setDesigns((list) => {
-    const next = [...list];
-    next[n] = canvas;
-    return next;
-  });
+  // a new picture on area n starts fitted whole and centered
+  const setDesign = (n, picture) => {
+    setSources((list) => Object.assign([...list], { [n]: picture }));
+    setPlaced((list) => Object.assign([...list], { [n]: { ...PLACED } }));
+  };
+  const place = (n, change) => setPlaced((list) => Object.assign([...list], { [n]: { ...(list[n] ?? PLACED), ...change } }));
 
   const upload = (n) => {
     fileFor.current = n;
@@ -106,7 +120,7 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
     if (!file || n == null) return;
     const url = URL.createObjectURL(file);
     loadImage(url)
-      .then((img) => setDesign(n, fitted(img, kit.kit.designs[n].content)))
+      .then((img) => setDesign(n, img))
       .catch((e) => setError(e.message))
       .finally(() => URL.revokeObjectURL(url));
   };
@@ -116,7 +130,7 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
     setBusy("Drawing the page");
     try {
       const img = await loadImage(await pageImage(pages[index], board, 2500, { background: withBackground }));
-      setDesign(n, fitted(img, kit.kit.designs[n].content));
+      setDesign(n, img);
     } catch (e) {
       setError(e.message || "That page couldn't be drawn.");
     }
@@ -124,11 +138,12 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
   };
 
   const finished = () => renderMockup({ kit: kit.kit, images: kit.images, designs, makeCanvas });
-  // the designs as saved pictures (null for a sample), kept small
-  const snapshot = () => designs.map((d) => (d ? shrink(d, 1200) : null));
+  // the designs as saved pictures with their placing (null for a sample),
+  // kept small
+  const snapshot = () => sources.map((src, n) => (src ? { src: shrink(src, 1200), ...(placed[n] ?? PLACED) } : null));
   // closing keeps the designs for the next time this mockup is opened
   const close = () => {
-    if (designs.some(Boolean)) onKeep?.(snapshot());
+    if (sources.some(Boolean)) onKeep?.(snapshot());
     onClose();
   };
 
@@ -192,8 +207,22 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
                         ))}
                       </select>
                     )}
-                    {designs[n] && <button type="button" onClick={() => setDesign(n, null)} title="Back to the sample">Reset</button>}
+                    {sources[n] && <button type="button" onClick={() => setDesign(n, null)} title="Back to the sample">Reset</button>}
                   </div>
+                  {/* size and place on the surface, as Placeit and Mockey offer */}
+                  {sources[n] && (
+                    <div className="ms-place">
+                      {[["s", "Size", 25, 200, "%"], ["x", "Left · right", -50, 50, ""], ["y", "Up · down", -50, 50, ""]].map(([key, label, min, max, unit]) => (
+                        <label key={key} className="cs-range-control">
+                          <span>{label}</span>
+                          <input type="range" min={min} max={max} step="1" value={placed[n]?.[key] ?? PLACED[key]}
+                                 onChange={(e) => place(n, { [key]: Number(e.target.value) })}
+                                 onDoubleClick={() => place(n, { [key]: PLACED[key] })} />
+                          <output>{placed[n]?.[key] ?? PLACED[key]}{unit}</output>
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))}
               {busy && <p className="cp-hint">{busy}…</p>}
