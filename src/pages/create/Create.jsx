@@ -3084,6 +3084,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   const adjustImage = !locked && !cropping ? (active instanceof FabricImage ? active : framePhoto(active)) : null;
   // a mockup on the page opens on its Mockup section
   const mockupOn = Boolean(active?.kdMockup) && !locked && !cropping;
+  // a design made in the logo maker (the logo is its page)
+  const fromLogoMaker = readLogoSession()?.opened === name;
   const contextSection = shapeOn
     // the same picture as its tool on the canvas strip
     ? ["shape", shapeBar.kind === "line" ? "Line" : "Shape", shapeBar.kind === "line" ? "toolLine" : "toolShape", true, 1]
@@ -3100,8 +3102,9 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     // the mockup editor for a mockup on the page; otherwise the way to put
     // the page or the selection on one (picked in Elements, on the left)
     ["mockup", "Mockup", "dockMockup", !cropping, 3],
-    // a brand guideline from the logo, as a new design
-    ["guide", "Guideline", "dockGuide", !cropping, 3],
+    // a brand guideline needs a logo: a design from the logo maker, or a
+    // selected element (an uploaded logo) in any design
+    ["guide", "Guideline", "dockGuide", !cropping && (fromLogoMaker || (Boolean(active) && !active.kdMockup)), 3],
   ];
   const dockOpen = dockSections.filter(([, , , on]) => on).map(([id]) => id);
   // picked in the dock for this selection, else the selection's own section
@@ -3995,7 +3998,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
                 className={(colorEditor?.mode === "object" ? id === "color" : on && dockSection === id && !colorEditor) && !adjusting ? "active" : ""}
                 disabled={!on || Boolean(adjusting) || cropping || aiBusy}
                 aria-pressed={on && dockSection === id}
-                title={on ? label : !active ? `${label}: select an element first` : `${label} doesn't apply to this selection`}
+                title={on ? label : id === "guide" ? "Guideline: select your logo first" : !active ? `${label}: select an element first` : `${label} doesn't apply to this selection`}
                 onClick={() => {
                   setColorEditor(null);
                   setDockPick({ object: active, id });

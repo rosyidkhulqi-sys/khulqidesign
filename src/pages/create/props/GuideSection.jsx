@@ -19,7 +19,7 @@ const CONTENTS = [
 
 export default function GuideSection({ ed }) {
   const { sectionClass, active, makeGuideline, guideBusy } = ed;
-  const from = active && !active.kdMockup ? "the selected logo" : "this page's logo";
+  const from = active && !active.kdMockup ? "the selected logo" : "this logo";
   return (
     <div className={sectionClass("guide")}>
       <p className="cp-label">Brand guideline</p>
