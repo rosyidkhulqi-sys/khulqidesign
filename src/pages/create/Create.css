@@ -1679,7 +1679,8 @@
   cursor: pointer;
 }
 .cp-swatch:hover { border-color: rgba(255, 255, 255, 0.6); }
-.cp-swatch.is-on, .cp-tile.is-on { outline: 2px solid #fff; outline-offset: 1px; }
+/* picked: the same ring as everywhere, just outside the tile */
+.cp-swatch.is-on, .cp-tile.is-on { outline: 2px solid #fff; outline-offset: 3px; }
 .cp-custom {
   display: flex;
   align-items: center;
