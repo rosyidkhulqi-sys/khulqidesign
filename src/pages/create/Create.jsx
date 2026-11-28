@@ -3255,7 +3255,9 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
             align="right"
             onPick={(lib, e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey) return false;
-              window.open(pathFor(lib.page), "_blank", "noopener");
+              // one marketplace tab, reused: a second pick shows there too,
+              // so tabs don't pile up (our own pages, so no opener risk)
+              window.open(pathFor(lib.page), "khulqidesign-assets")?.focus();
               return true;
             }}
           />

@@ -80,7 +80,7 @@ function AssetsMenu({ page, go, onPick, buttonClass = "site-assets-button", alig
               </a>
             ))}
           </div>
-          <a className="site-assets-all" href={pathFor("assets")} onClick={pick("assets")}>
+          <a className="site-assets-all" href={pathFor("assets")} onClick={pick("assets", { page: "assets" })}>
             Browse all assets <span aria-hidden="true">→</span>
           </a>
         </div>
