@@ -890,6 +890,9 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     setTab(name);
     setQuery("");
     showPanel(true);
+    // the rail opens Elements on its overview: only the dock's Mockup opens it
+    // on Mockups
+    setElementsView((v) => (v.view ? { view: null, n: v.n } : v));
   };
 
   // Every page to a new size. As a copy, the original stays in Projects
