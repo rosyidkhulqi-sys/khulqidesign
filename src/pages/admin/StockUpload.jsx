@@ -49,10 +49,10 @@ function StockUpload({ kind, onPublished }) {
         };
       });
     setItems((list) => [...list, ...fresh]);
-    // a file already on the site is read and shown as any other, but held
+    // a mockup already on the site is read and shown as any other, but held
     // back from Publish unless "Publish again" is ticked: publishing it would
-    // make a second copy of the same asset
-    const existing = await findExisting(kind, fresh.map((it) => it.base)).catch(() => ({}));
+    // make a second copy (mockups only: photos come in many look-alike files)
+    const existing = kind === "mockup" ? await findExisting(kind, fresh.map((it) => it.base)).catch(() => ({})) : {};
     for (const item of fresh) {
       if (existing[item.base]) update(item.base, { existing: existing[item.base], again: false });
     }
