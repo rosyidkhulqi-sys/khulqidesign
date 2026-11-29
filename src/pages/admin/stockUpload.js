@@ -6,6 +6,7 @@
 // (watermarked when Premium), and their title, description and keywords from
 // the JPG's metadata, as vectors do.
 import { insertAsset } from "../../lib/insertAsset";
+import { supabase } from "../../lib/supabaseClient";
 import { uploadToR2 } from "../../lib/r2";
 import { makeImages } from "./vectorUpload";
 import { kitUploads } from "./mockupKitUpload";
@@ -34,6 +35,21 @@ export function groupFiles(kind, fileList) {
     groups.set(base, g);
   }
   return [...groups.values()].sort((a, b) => a.base.localeCompare(b.base, undefined, { numeric: true }));
+}
+
+// which of these file names are already on the site, as { base: code }: the
+// same file uploaded twice would be two assets (older photos kept their
+// extension in source_name, so both spellings count)
+export async function findExisting(kind, bases) {
+  if (!bases.length) return {};
+  const names = bases.flatMap((b) => [b, `${b}.jpg`, `${b}.jpeg`, `${b}.png`]);
+  const found = {};
+  for (let i = 0; i < names.length; i += 200) {
+    const { data, error } = await supabase.from("assets").select("code, source_name").eq("type", kind).in("source_name", names.slice(i, i + 200));
+    if (error) throw error;
+    for (const row of data ?? []) found[row.source_name.replace(/\.(jpe?g|png)$/i, "")] = row.code;
+  }
+  return found;
 }
 
 // what an item still lacks before it can go up

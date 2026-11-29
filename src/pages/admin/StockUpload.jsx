@@ -5,7 +5,7 @@ import DoneNote from "./DoneNote";
 import BatchField from "./BatchField";
 import { openBatch } from "./batches";
 import { readMetadata, shortTitle } from "./vectorUpload";
-import { STOCK, groupFiles, missingFile, publishStock } from "./stockUpload";
+import { STOCK, findExisting, groupFiles, missingFile, publishStock } from "./stockUpload";
 import { prepareKit } from "./mockupKitUpload";
 import UploadProgress from "./UploadProgress";
 import useUploadRun from "./useUploadRun";
@@ -49,7 +49,13 @@ function StockUpload({ kind, onPublished }) {
         };
       });
     setItems((list) => [...list, ...fresh]);
-    for (const item of fresh.filter((it) => it.status === "reading")) {
+    // a file already on the site is held back: publishing it again would make
+    // a second copy of the same asset
+    const existing = await findExisting(kind, fresh.map((it) => it.base)).catch(() => ({}));
+    for (const item of fresh) {
+      if (existing[item.base]) update(item.base, { status: "incomplete", message: `Already on the site as ${existing[item.base]}` });
+    }
+    for (const item of fresh.filter((it) => it.status === "reading" && !existing[it.base])) {
       let done;
       try {
         const meta = await readMetadata(item.jpg);
