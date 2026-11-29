@@ -2741,13 +2741,20 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       a.download = file;
       a.click();
     };
+    // a Premium account's file has every Premium photo and mockup clean
+    // (export/cleanPremium.js); a free account's draft keeps the watermark
+    const clean = canPremium && !draft;
+    const cleaning = () => import("./export/cleanPremium");
 
     // the open page with its animation, as a video or a GIF
     if (format === "mp4" || format === "gif") {
       if (motionProgress !== null) return;
       setMotionProgress(0);
-      import("./export/exportMotion")
-        .then(({ buildPageMp4, buildPageGif }) => (format === "mp4" ? buildPageMp4 : buildPageGif)(c, b, setMotionProgress))
+      Promise.all([import("./export/exportMotion"), clean ? cleaning() : null])
+        .then(([{ buildPageMp4, buildPageGif }, cleaner]) => {
+          const make = () => (format === "mp4" ? buildPageMp4 : buildPageGif)(c, b, setMotionProgress);
+          return cleaner ? cleaner.withCleanCanvas(c, make) : make();
+        })
         .then((blob) => {
           const { index, list } = pagesRef.current;
           const href = URL.createObjectURL(blob);
@@ -2764,18 +2771,32 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       if (pdfProgress !== null) return;
       const pages = currentPages();
       setPdfProgress(0);
-      import("./export/exportPdf")
-        .then(({ buildPdf }) => buildPdf(pages, b, setPdfProgress, { draft }))
+      Promise.all([import("./export/exportPdf"), clean ? cleaning() : null])
+        .then(async ([{ buildPdf }, cleaner]) => buildPdf(cleaner ? await cleaner.cleanPages(pages) : pages, b, setPdfProgress, { draft }))
         .then((blob) => {
           const href = URL.createObjectURL(blob);
           save(href, `${slug || "khulqidesign"}-${b.w}x${b.h}.pdf`);
           setTimeout(() => URL.revokeObjectURL(href), 10000);
         })
-        .catch(() => window.alert("The PDF couldn't be made. A picture from another site may be blocking it; try removing it."))
+        .catch((e) => window.alert(e.premium ? e.message : "The PDF couldn't be made. A picture from another site may be blocking it; try removing it."))
         .finally(() => setPdfProgress(null));
       return;
     }
 
+    // a Premium account's picture is made with the Premium pictures clean
+    if (clean) {
+      cleaning()
+        .then(({ withCleanCanvas }) => withCleanCanvas(c, () => exportPicture(format, draft, slug, save)))
+        .catch((e) => window.alert(e.message || "The file couldn't be made. Try again."));
+      return;
+    }
+    exportPicture(format, draft, slug, save);
+  };
+
+  // the open page as a PNG, JPG or SVG (a draft: JPG with its watermark)
+  const exportPicture = (format, draft, slug, save) => {
+    const c = fc.current;
+    const b = boardRef.current;
     let url;
     if (format === "svg") {
       const markup = c.toSVG({ width: b.w, height: b.h, viewBox: { x: 0, y: 0, width: b.w, height: b.h } });

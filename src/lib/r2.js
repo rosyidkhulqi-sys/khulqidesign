@@ -182,3 +182,7 @@ export const signProject = (op, id) => sign({ action: "project", op, id });
 // a mockup's clean scene for the Studio's download (Premium checked and
 // counted by the database, as the PSD's download)
 export const signMockupBase = (code) => sign({ action: "mockup-base", code });
+
+// an asset's original as a short link, without saving it (a Premium photo's
+// clean file for a Create export); the database checks and counts it
+export const signAssetFile = (asset, format) => sign({ action: "download", asset, format });

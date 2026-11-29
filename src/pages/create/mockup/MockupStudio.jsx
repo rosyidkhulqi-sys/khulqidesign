@@ -18,26 +18,7 @@ import { signMockupBase } from "../../../lib/r2";
 import { pageImage } from "./pageImage";
 import Icon from "../shared/CreateIcons";
 import { loadImage, makeCanvas } from "./imageTools";
-
-
-// where a picture sits in its design area: size in % of fitting whole
-// (100), and an offset in % of the area from the center
-const PLACED = { s: 100, x: 0, y: 0 };
-
-// a picture placed in a design area of the given shape: fitted whole and
-// centered at 100%, then sized and moved, so a logo on a clear background
-// sits on the surface itself
-function fitted(img, [w, h], { s: size = 100, x = 0, y = 0 } = PLACED) {
-  const c = makeCanvas(w, h);
-  const s = Math.min(w / img.width, h / img.height) * (size / 100);
-  const dw = img.width * s;
-  const dh = img.height * s;
-  c.getContext("2d").drawImage(img, (w - dw) / 2 + (x / 100) * w, (h - dh) / 2 + (y / 100) * h, dw, dh);
-  return c;
-}
-
-// a saved design: { src, s, x, y }, or an older plain data URL
-const savedOf = (d) => (typeof d === "string" ? { src: d, ...PLACED } : d);
+import { PLACED, fitted, savedOf } from "./placedDesign";
 
 // a canvas as a smaller data URL, for keeping in the design
 function shrink(canvas, maxSide, type = "image/webp", quality = 0.9) {
