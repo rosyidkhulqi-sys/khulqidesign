@@ -49,13 +49,14 @@ function StockUpload({ kind, onPublished }) {
         };
       });
     setItems((list) => [...list, ...fresh]);
-    // a file already on the site is held back: publishing it again would make
-    // a second copy of the same asset
+    // a file already on the site is read and shown as any other, but held
+    // back from Publish unless "Publish again" is ticked: publishing it would
+    // make a second copy of the same asset
     const existing = await findExisting(kind, fresh.map((it) => it.base)).catch(() => ({}));
     for (const item of fresh) {
-      if (existing[item.base]) update(item.base, { status: "incomplete", message: `Already on the site as ${existing[item.base]}` });
+      if (existing[item.base]) update(item.base, { existing: existing[item.base], again: false });
     }
-    for (const item of fresh.filter((it) => it.status === "reading" && !existing[it.base])) {
+    for (const item of fresh.filter((it) => it.status === "reading")) {
       let done;
       try {
         const meta = await readMetadata(item.jpg);
@@ -89,7 +90,9 @@ function StockUpload({ kind, onPublished }) {
     }
   };
 
-  const ready = items.filter((it) => it.status === "ready" || it.status === "error").length;
+  // what Publish takes: read and not held back as already on the site
+  const publishable = (it) => (it.status === "ready" || it.status === "error") && (!it.existing || it.again);
+  const ready = items.filter(publishable).length;
   const [run, pool] = useUploadRun();
 
   const publishAll = async () => {
@@ -105,7 +108,7 @@ function StockUpload({ kind, onPublished }) {
       return;
     }
     setBatchError(null);
-    const queue = items.filter((it) => it.status === "ready" || it.status === "error");
+    const queue = items.filter(publishable);
     await pool(queue, AT_ONCE, async (item) => {
       if (!item.title.trim()) {
         update(item.base, { status: "error", message: "Add a title first" });
@@ -232,6 +235,16 @@ function StockUpload({ kind, onPublished }) {
                   </div>
                   <div className="ad-status">
                     <span>{it.message}</span>
+                    {it.existing && it.status !== "done" && (
+                      <div className="ad-existing">
+                        <span>Already on the site as {it.existing}</span>
+                        <label>
+                          <input type="checkbox" checked={Boolean(it.again)} disabled={publishing}
+                                 onChange={(e) => update(it.base, { again: e.target.checked })} />
+                          Publish again
+                        </label>
+                      </div>
+                    )}
                     {it.status === "uploading" && (
                       <div className="ad-progress"><span style={{ width: `${Math.round(it.progress * 100)}%` }} /></div>
                     )}
