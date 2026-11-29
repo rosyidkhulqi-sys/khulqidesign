@@ -43,6 +43,7 @@ import { pageThumbs } from "./pageThumbs";
 import DockSections from "./props/DockSections";
 import { MOD } from "./platform";
 import { handleShortcut } from "./createShortcuts";
+import useCloudSync from "./useCloudSync";
 import { beginDraw, dragDraw, endDraw, isDrawTool, setCanvasTool } from "./createDrawTools";
 import MockupStudio from "./mockup/MockupStudio";
 import MockupSection from "./props/MockupSection";
@@ -350,6 +351,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   // to save, and saving would write an empty canvas over that design
   const loadedRef = useRef(false);
   const [projects, setProjects] = useState(listProjects);
+  // signed in, designs are kept in the account too (useCloudSync.js)
+  const sync = useCloudSync(user);
   const [showNew, setShowNew] = useState(() => !draft && !opening.any);
   const [custom, setCustom] = useState({ w: 1080, h: 1080 });
   // the Resize window: the size picked in it ({ w, h, label }), and whether
@@ -636,7 +639,9 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     if (pages.index === 0 && c) meta.thumb = thumbnail();
     const ok = saveProject(projectRef.current, snap, meta);
     setProjects(listProjects());
-    return ok;
+    // signed in, the account keeps it even when this browser is full
+    sync.save(projectRef.current, snap, meta);
+    return ok || sync.signedIn;
   };
 
   // saves right away, before leaving this design
@@ -833,6 +838,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     if (projectRef.current) {
       renameProject(projectRef.current, value);
       setProjects(listProjects());
+      sync.rename(projectRef.current, value);
     }
   };
 
@@ -849,11 +855,12 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   // opens a saved design from Projects; the one being left is saved first
   const openProject = async (id, saveCurrent = true) => {
     if (id === projectRef.current) return;
-    const snap = loadProject(id);
+    // from this browser, else from the account (made on another device)
+    const snap = await sync.load(id);
     if (!snap) return;
     if (saveCurrent) flushSave();
     switchProject(id);
-    const meta = listProjects().find((p) => p.id === id);
+    const meta = sync.merge(listProjects()).find((p) => p.id === id);
     setName(meta?.name || UNTITLED);
     nameRef.current = meta?.name || UNTITLED;
     await restore(snap, 0);
@@ -968,12 +975,15 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   const deleteDesign = async (id = projectRef.current) => {
     if (!(await askConfirm({ title: "Delete this design?", message: "This can't be undone.", confirmLabel: "Delete design" }))) return;
     clearTimeout(commitTimer.current);
-    if (id) deleteProject(id);
+    if (id) {
+      deleteProject(id);
+      sync.remove(id);
+    }
     setProjects(listProjects());
     if (id && id !== projectRef.current) return;
 
     switchProject(null);
-    const next = listProjects()[0];
+    const next = sync.merge(listProjects()).find((p) => p.id !== id);
     if (next) return openProject(next.id, false);
 
     setName(UNTITLED);
@@ -3470,7 +3480,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
             {tab === "projects" && (
               <ProjectsPanel
-                projects={projects}
+                projects={sync.merge(projects)}
                 openId={openId}
                 onOpen={(id) => openProject(id)}
                 onDelete={(id) => deleteDesign(id)}

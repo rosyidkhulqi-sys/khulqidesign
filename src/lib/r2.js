@@ -175,3 +175,6 @@ export async function uploadToR2({ bucket, key, file, contentType, onProgress, s
 }
 
 export const deleteFromR2 = (bucket, key) => sign({ action: "delete", bucket, key });
+
+// an account's own Create design in the private bucket: op put, get or delete
+export const signProject = (op, id) => sign({ action: "project", op, id });

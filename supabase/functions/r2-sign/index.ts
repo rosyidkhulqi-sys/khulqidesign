@@ -11,6 +11,9 @@
 // POST { action: "upload", bucket: "public" | "private", key, contentType }
 //   -> { url, method: "PUT", headers, expiresIn }   (admins)
 // POST { action: "delete", bucket, key }  -> { ok: true }   (admins)
+// POST { action: "project", op: "put" | "get" | "delete", id }  (any signed-in
+//   account, its own designs only: projects/<user id>/<id>.json in the private
+//   bucket) -> { url, method } for put and get, { ok: true } for delete
 //
 // Secrets (Supabase -> Edge Functions -> Secrets):
 //   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
@@ -85,7 +88,8 @@ Deno.serve(async (req) => {
     return reply({ error: `sign in first (auth ${userRes.status}: ${detail.slice(0, 120)})` }, 401, origin);
   }
 
-  let body: { action?: string; bucket?: string; key?: unknown; contentType?: unknown; asset?: unknown; format?: unknown; uploadId?: unknown; part?: unknown };
+  const user = await userRes.json().catch(() => null);
+  let body: { action?: string; bucket?: string; key?: unknown; contentType?: unknown; asset?: unknown; format?: unknown; uploadId?: unknown; part?: unknown; op?: unknown; id?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -133,6 +137,29 @@ Deno.serve(async (req) => {
       { aws: { signQuery: true } },
     );
     return reply({ url: signed.url, filename: name, gzip, type, license: result.license, expiresIn: DOWNLOAD_EXPIRES }, 200, origin);
+  }
+
+  // PROJECT: an account's own Create design, read and written only under its
+  // own folder; the id is Create's (time + random, base 36)
+  if (body.action === "project") {
+    const userId = typeof user?.id === "string" ? user.id : "";
+    if (!/^[0-9a-f-]{36}$/.test(userId)) return reply({ error: "sign in first" }, 401, origin);
+    if (typeof body.id !== "string" || !/^[a-z0-9]{6,24}$/.test(body.id)) return reply({ error: "bad project id" }, 400, origin);
+    const url = objectUrlFor(env("R2_PRIVATE_BUCKET"), `projects/${userId}/${body.id}.json`);
+    if (body.op === "delete") {
+      const res = await r2.fetch(url, { method: "DELETE" });
+      return res.ok || res.status === 404 ? reply({ ok: true }, 200, origin) : reply({ error: `delete failed (${res.status})` }, 502, origin);
+    }
+    if (body.op !== "put" && body.op !== "get") return reply({ error: "op must be put, get or delete" }, 400, origin);
+    const method = body.op === "put" ? "PUT" : "GET";
+    const signed = await r2.sign(
+      new Request(`${url}?X-Amz-Expires=${EXPIRES}`, {
+        method,
+        headers: method === "PUT" ? { "Content-Type": "application/json" } : {},
+      }),
+      { aws: { signQuery: true } },
+    );
+    return reply({ url: signed.url, method, expiresIn: EXPIRES }, 200, origin);
   }
 
   // everything else is for admins
