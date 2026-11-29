@@ -211,8 +211,17 @@ function StockUpload({ kind, onPublished }) {
                     {it.kitNote && (
                       <p className={`ad-kit ${it.kitBad ? "is-bad" : ""}`}>
                         {it.kitNote}
-                        {it.kitPreview && <> · <a href={it.kitPreview} target="_blank" rel="noreferrer">Preview</a></>}
+                        {/* shown right here: a blob link in a new tab opens blank in some browsers */}
+                        {it.kitPreview && (
+                          <> · <button type="button" className="ad-link" aria-expanded={Boolean(it.showKit)}
+                                       onClick={() => update(it.base, { showKit: !it.showKit })}>
+                            {it.showKit ? "Hide preview" : "Preview"}
+                          </button></>
+                        )}
                       </p>
+                    )}
+                    {it.showKit && it.kitPreview && (
+                      <img className="ad-kit-preview" src={it.kitPreview} alt={`Create kit preview of ${it.base}`} />
                     )}
                   </div>
                   <div className="ad-status">

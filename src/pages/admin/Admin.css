@@ -127,7 +127,8 @@
 /* a mockup's Create kit: made, or why not */
 .ad-kit { margin: 0; color: #8fd19e; font-size: 12px; line-height: 1.5; }
 .ad-kit.is-bad { color: #e8b86a; }
-.ad-kit a { color: inherit; text-decoration: underline; }
+.ad-kit .ad-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.ad-kit-preview { display: block; width: 100%; max-width: 720px; height: auto; border-radius: 6px; margin-top: 4px; }
 
 .ad-status { display: grid; gap: 8px; color: #aeb0b2; font-size: 13px; }
 .is-done .ad-status span { color: #8fd19e; }
