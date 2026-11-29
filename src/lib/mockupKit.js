@@ -17,7 +17,7 @@ import { slotGrid } from "./mockupRender.js";
 export const KIT_WIDTH = 2800; // sharp in Create, light to download
 
 // Python's round(): halves go to the even neighbour (so kits match kit.py's)
-function pyRound(v, digits = 0) {
+export function pyRound(v, digits = 0) {
   const f = 10 ** digits;
   const x = v * f;
   const r = Math.round(x);
@@ -62,7 +62,7 @@ const isPixel = (l) => !l.children && !l.placedLayer && !l.text && !l.adjustment
 
 // the slots and occluders, in the PSD's order (bottom first, a group before
 // what it holds), as kit.py reads them
-function readLayers(psd) {
+export function readLayers(psd) {
   const slots = [];
   const occluders = [];
   const walk = (list, parents) => list.forEach((layer, index) => {

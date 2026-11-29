@@ -1,7 +1,9 @@
 # Mockup kits
 
-A mockup PSD can't be read by the browser, so each mockup gets a **kit**: the
-pieces Create needs to place a design on it the way Photoshop does.
+Create doesn't open a mockup's PSD each time: each mockup gets a **kit**, the
+pieces Create needs to place a design on it the way Photoshop does. The kit is
+made once, on /admin when the mockup is uploaded (see "On /admin"); the
+Python here is the reference it was checked against.
 
 From the PSD (made by the rules in the mockup folder's `_old/BRIEF.md`):
 
@@ -33,9 +35,10 @@ Mesh points are in the design's own space (`bounds`); `quad` and `box` are in
 kit pixels. A design point (u, v) goes through the Bézier mesh, then the
 perspective map from `bounds` to `quad`.
 
-## Use
+## The Python reference
 
-Needs Python 3 with `pillow`, `psd-tools`, `numpy`, `opencv-python-headless`
+Not needed to publish a mockup any more: use it to check a tricky PSD, or the
+browser builder after a change. Needs Python 3 with `pillow`, `psd-tools`, `numpy`, `opencv-python-headless`
 (a virtualenv outside the repo).
 
 ```
