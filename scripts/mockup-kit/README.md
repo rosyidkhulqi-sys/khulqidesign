@@ -48,6 +48,16 @@ python kitrender.py out/kit path/to/mockup.jpg out/check.jpg  # render from the 
 preview (0 to 255). The first nine mockups (MK AI 1126) all came out under 2:
 the same picture.
 
+## On /admin
+
+The Mockups tab makes the kit itself: drop the PSD, the JPG and the clean
+scene PNG of one name. The kit is built in the browser, shown as "Create kit:
+N design areas · Preview", and goes up with the mockup on Publish (kit.json
+last; a Premium mockup's public base watermarked, the clean one in
+private-files) and the asset is marked `has_kit`. A kit with a problem is
+left out and the reason shown; the mockup still publishes. Python stays as
+the accuracy check.
+
 ## The browser kit builder
 
 `src/lib/mockupKit.js` builds the same kit from the PSD and the PNG in the

@@ -6,6 +6,7 @@ import BatchField from "./BatchField";
 import { openBatch } from "./batches";
 import { readMetadata, shortTitle } from "./vectorUpload";
 import { STOCK, groupFiles, missingFile, publishStock } from "./stockUpload";
+import { prepareKit } from "./mockupKitUpload";
 import UploadProgress from "./UploadProgress";
 import useUploadRun from "./useUploadRun";
 import { MOCKUP_CATEGORY_OPTIONS, PHOTO_CATEGORY_OPTIONS } from "../../data/stockCategories";
@@ -49,19 +50,36 @@ function StockUpload({ kind, onPublished }) {
       });
     setItems((list) => [...list, ...fresh]);
     for (const item of fresh.filter((it) => it.status === "reading")) {
+      let done;
       try {
         const meta = await readMetadata(item.jpg);
-        update(item.base, {
+        done = {
           ...meta,
           // the file's own AI mark, or the batch switch
           aiGenerated: meta.aiGenerated || allAi,
           title: shortTitle(meta.longTitle) || shortTitle(item.base.replace(/[-_]+/g, " ")),
-          status: "ready",
           message: meta.keywords.length ? `${meta.keywords.length} keywords` : "No keywords in this file",
-        });
+        };
       } catch {
-        update(item.base, { title: shortTitle(item.base), status: "ready", message: "Couldn't read metadata" });
+        done = { title: shortTitle(item.base), message: "Couldn't read metadata" };
       }
+      if (kind === "mockup") Object.assign(done, await makeKit(item));
+      update(item.base, { ...done, status: "ready" });
+    }
+  };
+
+  // a mockup's Create kit, from its PSD and clean scene PNG; one with a
+  // problem is left out (the mockup still publishes, just not for Create)
+  const makeKit = async (item) => {
+    if (!item.scene) return { kit: null, kitNote: "No PNG of the clean scene: no Create kit" };
+    update(item.base, { message: "Making the Create kit" });
+    try {
+      const made = await prepareKit(item.psd, item.scene, (text) => update(item.base, { message: `Create kit: ${text}` }));
+      urls.current.push(made.preview);
+      if (made.problems.length) return { kit: null, kitPreview: made.preview, kitNote: `No Create kit: ${made.problems.join(" ")}`, kitBad: true };
+      return { kit: made, kitPreview: made.preview, kitNote: `Create kit: ${made.areas} design ${made.areas === 1 ? "area" : "areas"}` };
+    } catch (e) {
+      return { kit: null, kitNote: `No Create kit: ${e.message}`, kitBad: true };
     }
   };
 
@@ -139,11 +157,11 @@ function StockUpload({ kind, onPublished }) {
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles([...e.dataTransfer.files]); }}
       >
-        <strong>{kind === "photo" ? "Drop JPG or PNG photos here" : "Drop PSD and JPG files here"}</strong>
+        <strong>{kind === "photo" ? "Drop JPG or PNG photos here" : "Drop PSD, JPG and PNG files here"}</strong>
         <span>
           {kind === "photo"
             ? "Each JPG or PNG becomes one photo, sold full size; a transparent PNG stays transparent. Title, description and keywords come from the file's metadata, as on Adobe Stock."
-            : "A PSD and a JPG with the same name become one mockup: the PSD is sold, the JPG shows it. Details come from the JPG's metadata."}
+            : "A PSD and a JPG with the same name become one mockup: the PSD is sold, the JPG shows it. Add the clean scene PNG of the same name and it can be filled in Create too. Details come from the JPG's metadata."}
         </span>
         <button onClick={() => input.current?.click()}>Choose files</button>
         <input ref={input} type="file" multiple accept={accept} hidden
@@ -189,6 +207,12 @@ function StockUpload({ kind, onPublished }) {
                     </div>
                     {it.keywords.length > 0 && (
                       <p className="ad-keywords">{it.keywords.slice(0, 12).join(", ")}{it.keywords.length > 12 ? " …" : ""}</p>
+                    )}
+                    {it.kitNote && (
+                      <p className={`ad-kit ${it.kitBad ? "is-bad" : ""}`}>
+                        {it.kitNote}
+                        {it.kitPreview && <> · <a href={it.kitPreview} target="_blank" rel="noreferrer">Preview</a></>}
+                      </p>
                     )}
                   </div>
                   <div className="ad-status">

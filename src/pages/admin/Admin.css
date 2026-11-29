@@ -124,6 +124,10 @@
 .ad-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ad-file { color: #6f7378; font-size: 12px; }
 .ad-keywords { margin: 0; color: #8d939b; font-size: 12px; line-height: 1.5; }
+/* a mockup's Create kit: made, or why not */
+.ad-kit { margin: 0; color: #8fd19e; font-size: 12px; line-height: 1.5; }
+.ad-kit.is-bad { color: #e8b86a; }
+.ad-kit a { color: inherit; text-decoration: underline; }
 
 .ad-status { display: grid; gap: 8px; color: #aeb0b2; font-size: 13px; }
 .is-done .ad-status span { color: #8fd19e; }
