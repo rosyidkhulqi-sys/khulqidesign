@@ -31,7 +31,7 @@ const TABS = [
   ["logo", "Logos", "JPG preview + AI, EPS, SVG"],
   ["footage", "Footage", "MP4 and MOV clips"],
   ["template", "Templates", "made in Create"],
-  ["mockup", "Mockups", "PSD + JPG preview"],
+  ["mockup", "Mockups", "PSD + JPG preview + PNG scene"],
   ["element", "Elements", "SVG, PNG and JPG for Create"],
   ["font", "Fonts", "OTF, TTF, WOFF2 + license"],
 ];
