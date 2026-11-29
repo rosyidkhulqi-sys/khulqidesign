@@ -7,6 +7,7 @@ import { openBatch } from "./batches";
 import { readMetadata, shortTitle } from "./vectorUpload";
 import { STOCK, findExisting, groupFiles, missingFile, publishStock } from "./stockUpload";
 import { prepareKit } from "./mockupKitUpload";
+import KeywordChips from "./KeywordChips";
 import UploadProgress from "./UploadProgress";
 import useUploadRun from "./useUploadRun";
 import { MOCKUP_CATEGORY_OPTIONS, PHOTO_CATEGORY_OPTIONS } from "../../data/stockCategories";
@@ -82,7 +83,6 @@ function StockUpload({ kind, onPublished }) {
     update(item.base, { message: "Making the Create kit" });
     try {
       const made = await prepareKit(item.psd, item.scene, (text) => update(item.base, { message: `Create kit: ${text}` }));
-      urls.current.push(made.preview);
       if (made.problems.length) return { kit: null, kitPreview: made.preview, kitNote: `No Create kit: ${made.problems.join(" ")}`, kitBad: true };
       return { kit: made, kitPreview: made.preview, kitNote: `Create kit: ${made.areas} design ${made.areas === 1 ? "area" : "areas"}` };
     } catch (e) {
@@ -214,8 +214,10 @@ function StockUpload({ kind, onPublished }) {
                       </label>
                       <span className="ad-file">{it.base}</span>
                     </div>
-                    {it.keywords.length > 0 && (
-                      <p className="ad-keywords">{it.keywords.slice(0, 12).join(", ")}{it.keywords.length > 12 ? " …" : ""}</p>
+                    {/* the file's keywords, editable before publishing */}
+                    {(it.status === "ready" || it.status === "error") && (
+                      <KeywordChips compact value={it.keywords} disabled={locked}
+                                    onChange={(keywords) => update(it.base, { keywords })} />
                     )}
                     {it.kitNote && (
                       <p className={`ad-kit ${it.kitBad ? "is-bad" : ""}`}>

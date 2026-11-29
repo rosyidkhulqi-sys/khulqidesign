@@ -17,7 +17,7 @@ const blobOf = (canvas, type, quality) => new Promise((resolve, reject) =>
 
 /**
  * Builds the kit. Resolves { kit, files: [{ name, blob }], base: { clean,
- * marked }, preview (an object URL of the kit drawn with the PSD's own demo
+ * marked }, preview (a data URL of the kit drawn with the PSD's own demo
  * designs), areas, problems }. step(text) reports progress.
  */
 export async function prepareKit(psdFile, pngFile, step = () => {}) {
@@ -43,7 +43,12 @@ export async function prepareKit(psdFile, pngFile, step = () => {}) {
         occluders: kit.occluders ? byName[kit.occluders.file] : null,
       },
     });
-    const preview = URL.createObjectURL(await blobOf(drawn, "image/jpeg", 0.85));
+    // a data URL, not a blob link: it can't be revoked or refused by the
+    // browser, and at 1400 px it stays light
+    const s = Math.min(1, 1400 / drawn.width);
+    const small = makeCanvas(drawn.width * s, drawn.height * s);
+    small.getContext("2d").drawImage(drawn, 0, 0, small.width, small.height);
+    const preview = small.toDataURL("image/jpeg", 0.85);
 
     // the base twice: clean, and watermarked for a Premium mockup's public kit
     const baseCanvas = byName["base.jpg"];
