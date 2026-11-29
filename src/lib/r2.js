@@ -178,3 +178,7 @@ export const deleteFromR2 = (bucket, key) => sign({ action: "delete", bucket, ke
 
 // an account's own Create design in the private bucket: op put, get or delete
 export const signProject = (op, id) => sign({ action: "project", op, id });
+
+// a mockup's clean scene for the Studio's download (Premium checked and
+// counted by the database, as the PSD's download)
+export const signMockupBase = (code) => sign({ action: "mockup-base", code });

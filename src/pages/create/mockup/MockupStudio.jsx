@@ -8,11 +8,13 @@
 // (data URLs, or null for the sample); pages and board: the design, for "Use
 // page"; onAdd(picture, designs, areas, { newPage }); onKeep(designs) on
 // close and add, so the mockup opens with them next time; onClose; user:
-// who's signed in (downloads ask to sign in first, as everywhere).
+// who's signed in (downloads ask to sign in first, as everywhere);
+// canPremium: a Premium account, whose download has the clean scene.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadKit, renderMockup } from "../../../lib/mockupRender";
 import { mockupKitUrl } from "../../../data/mockupKits";
 import { askLogin } from "../../../lib/authGate";
+import { signMockupBase } from "../../../lib/r2";
 import { pageImage } from "./pageImage";
 import Icon from "../shared/CreateIcons";
 import { loadImage, makeCanvas } from "./imageTools";
@@ -47,7 +49,7 @@ function shrink(canvas, maxSide, type = "image/webp", quality = 0.9) {
 
 // fill: a picture (data URL) put on every design area when the Studio opens
 // ("Put on a mockup" from the dock: the selected logo or the open page)
-export default function MockupStudio({ mockup, designs: savedDesigns = [], fill = null, pages = [], board, onAdd, onClose, onKeep, user, editing = false }) {
+export default function MockupStudio({ mockup, designs: savedDesigns = [], fill = null, pages = [], board, onAdd, onClose, onKeep, user, canPremium = false, editing = false }) {
   const [kit, setKit] = useState(null);
   const [error, setError] = useState(null);
   // per design area: the picture put on it (null for the mockup's sample),
@@ -145,13 +147,29 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
     onAdd(shrink(out, 1600, "image/jpeg", 0.88), saved, kit.kit.designs.map((d) => d.name), { newPage });
   };
 
-  const download = () => {
+  // a Premium mockup's kit shows a watermarked scene; a Premium account's
+  // download is drawn on the clean one instead (a free account's keeps the
+  // watermark, as a draft)
+  const download = async () => {
     if (!user) {
       askLogin("download");
       return;
     }
+    let images = kit.images;
+    if (mockup.premium && canPremium) {
+      setBusy("Preparing the clean picture");
+      try {
+        const { url } = await signMockupBase(mockup.code);
+        images = { ...kit.images, base: await loadImage(url) };
+      } catch (e) {
+        setError(e.message === "daily_limit" ? "You've reached today's download limit." : e.message || "The clean picture couldn't be fetched. Try again.");
+        setBusy(null);
+        return;
+      }
+      setBusy(null);
+    }
     const a = document.createElement("a");
-    a.href = finished().toDataURL("image/jpeg", 0.92);
+    a.href = renderMockup({ kit: kit.kit, images, designs, makeCanvas }).toDataURL("image/jpeg", 0.92);
     a.download = `${mockup.code}-${mockup.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.jpg`;
     a.click();
   };

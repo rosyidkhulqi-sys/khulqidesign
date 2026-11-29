@@ -4032,6 +4032,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
           pages={mockupStudio.pages}
           board={board}
           user={user}
+          canPremium={canPremium}
           onAdd={placeMockup}
           editing={Boolean(mockupStudio.target)}
           onKeep={(designs) => mockupDrafts.current.set(mockupStudio.mockup.code, designs)}

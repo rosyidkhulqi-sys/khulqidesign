@@ -11,6 +11,9 @@
 // POST { action: "upload", bucket: "public" | "private", key, contentType }
 //   -> { url, method: "PUT", headers, expiresIn }   (admins)
 // POST { action: "delete", bucket, key }  -> { ok: true }   (admins)
+// POST { action: "mockup-base", code }  (any signed-in account; the database
+//   checks it as a download of that mockup) -> { url, expiresIn }: the clean
+//   base of the mockup's Create kit
 // POST { action: "project", op: "put" | "get" | "delete", id }  (any signed-in
 //   account, its own designs only: projects/<user id>/<id>.json in the private
 //   bucket) -> { url, method } for put and get, { ok: true } for delete
@@ -89,7 +92,7 @@ Deno.serve(async (req) => {
   }
 
   const user = await userRes.json().catch(() => null);
-  let body: { action?: string; bucket?: string; key?: unknown; contentType?: unknown; asset?: unknown; format?: unknown; uploadId?: unknown; part?: unknown; op?: unknown; id?: unknown };
+  let body: { action?: string; bucket?: string; key?: unknown; contentType?: unknown; asset?: unknown; format?: unknown; uploadId?: unknown; part?: unknown; op?: unknown; id?: unknown; code?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -137,6 +140,31 @@ Deno.serve(async (req) => {
       { aws: { signQuery: true } },
     );
     return reply({ url: signed.url, filename: name, gzip, type, license: result.license, expiresIn: DOWNLOAD_EXPIRES }, 200, origin);
+  }
+
+  // MOCKUP BASE: a mockup's clean scene (its kit's base.jpg in the private
+  // bucket; the public one carries the watermark), for a mockup made in the
+  // Studio. The database decides as for the PSD (license, plan, daily limit)
+  // and counts it as a download of that mockup.
+  if (body.action === "mockup-base") {
+    const code = typeof body.code === "string" ? body.code : "";
+    if (!/^KD-MK-\d{7}$/.test(code)) return reply({ error: "a mockup code is required" }, 400, origin);
+    const found = await fetch(`${base}/rest/v1/assets?code=eq.${code}&type=eq.mockup&has_kit=is.true&status=eq.published&select=id,files&limit=1`, { headers: asUser });
+    const [asset] = found.ok ? await found.json().catch(() => []) : [];
+    if (!asset?.id) return reply({ error: "not_found" }, 404, origin);
+    const gate = await fetch(`${base}/rest/v1/rpc/record_download`, {
+      method: "POST",
+      headers: { ...asUser, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_asset: asset.id, p_format: asset.files?.[0]?.format ?? "PSD" }),
+    });
+    const result = await gate.json().catch(() => null);
+    if (!gate.ok) return reply({ error: result?.message ?? `download refused (${gate.status})` }, 403, origin);
+    const key = `mockups/${code}/kit/base.jpg`;
+    const signed = await r2.sign(
+      new Request(`${objectUrlFor(env("R2_PRIVATE_BUCKET"), key)}?X-Amz-Expires=${DOWNLOAD_EXPIRES}`, { method: "GET" }),
+      { aws: { signQuery: true } },
+    );
+    return reply({ url: signed.url, expiresIn: DOWNLOAD_EXPIRES }, 200, origin);
   }
 
   // PROJECT: an account's own Create design, read and written only under its
