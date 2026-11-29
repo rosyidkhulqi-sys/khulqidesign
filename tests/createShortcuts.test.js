@@ -1,7 +1,7 @@
 // Create's keyboard shortcuts: the keys that must keep working as Create grows.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { handleShortcut, TOOL_KEYS } from "../src/pages/create/createShortcuts.js";
+import { handleShortcut, TOOL_KEYS } from "../src/pages/create/tools/createShortcuts.js";
 
 // a key event as the browser sends it, on the page or on a field
 const key = (k, opts = {}) => ({

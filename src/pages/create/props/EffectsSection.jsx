@@ -2,7 +2,7 @@
 // frame keeps its own shadow in the Frame section.
 // Part of the right dock's properties panel; ed is the editor's state and
 // actions, handed down by Create.
-import Icon from "../CreateIcons";
+import Icon from "../shared/CreateIcons";
 import NumberInput from "../../../components/NumberInput";
 
 export default function EffectsSection({ ed }) {

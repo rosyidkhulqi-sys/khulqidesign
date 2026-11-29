@@ -10,7 +10,7 @@ import Breadcrumb from "../../components/Breadcrumb";
 import { supabase } from "../../lib/supabaseClient";
 import { accountInfo } from "../../lib/account";
 import { fetchMembership, openBillingPortal } from "../../lib/billing";
-import { listProjects } from "../create/projectsStore";
+import { listProjects } from "../create/projects/projectsStore";
 
 // the Free plan's daily limit, as on Pricing; the server enforces it later
 const FREE_DAILY = 10;

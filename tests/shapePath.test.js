@@ -1,7 +1,7 @@
 // Shape tool polygons: the path keeps its box whatever the sides and corners.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { regularPolygonPath } from "../src/pages/create/shapePath.js";
+import { regularPolygonPath } from "../src/pages/create/tools/shapePath.js";
 
 // the box the drawn outline spans: curves are sampled, as a control point
 // may sit outside the shape

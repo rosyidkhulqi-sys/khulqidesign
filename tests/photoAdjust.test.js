@@ -1,7 +1,7 @@
 // Adjust's Premium line: which settings make a picture a Premium item.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adjustFilters, basicOnly, BASIC, isProAdjust, PRESETS, PRO } from "../src/pages/create/photoAdjust.js";
+import { adjustFilters, basicOnly, BASIC, isProAdjust, PRESETS, PRO } from "../src/pages/create/photo/photoAdjust.js";
 
 test("no settings, or only free ones, are not Premium", () => {
   assert.equal(isProAdjust(undefined), false);

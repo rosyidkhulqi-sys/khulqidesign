@@ -2,7 +2,7 @@
 // or a GIF, made in the browser. Each frame poses the elements (frameAt),
 // draws the page off screen at the file's size and puts the design back, so
 // the page on screen never moves while it's made.
-import { frameAt, pageLength } from "./createAnimate";
+import { frameAt, pageLength } from "../animate/createAnimate";
 
 const FPS = { mp4: 30, gif: 15 };
 // the longest side of the file: full size for video up to 1920, smaller

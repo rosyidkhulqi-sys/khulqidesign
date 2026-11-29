@@ -7,7 +7,7 @@
 // latin and latin-ext, 400 and 700), so visitors' addresses aren't sent to
 // Google. A new font here needs its files and CSS uploaded there too.
 // A font's files only download once a design or the font list shows it.
-import { PUBLIC_URL } from "../../lib/r2";
+import { PUBLIC_URL } from "../../../lib/r2";
 
 const GOOGLE = [
   { name: "Sans", fonts: [

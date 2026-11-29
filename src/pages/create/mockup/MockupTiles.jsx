@@ -1,6 +1,6 @@
 // Elements → Mockups: the published mockups that have a kit, as tiles.
 // Clicking one opens the Mockup Studio.
-import { PremiumMark } from "../CreateElements";
+import { PremiumMark } from "../library/CreateElements";
 
 export default function MockupTiles({ mockups, onOpen }) {
   if (!mockups) return <p className="cp-hint">Loading mockups…</p>;

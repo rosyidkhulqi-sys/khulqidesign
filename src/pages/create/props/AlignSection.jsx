@@ -1,7 +1,7 @@
 // Line up with the page, or with each other when several are picked.
 // Part of the right dock's properties panel; ed is the editor's state and
 // actions, handed down by Create.
-import Icon from "../CreateIcons";
+import Icon from "../shared/CreateIcons";
 
 export default function AlignSection({ ed }) {
   const { sectionClass, locked, active, isSelection, alignTo, distribute } = ed;

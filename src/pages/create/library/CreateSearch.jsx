@@ -3,17 +3,17 @@
 // with a short row and "See all". What can't go on a page (logos and footage)
 // is linked to its own library page.
 import { useEffect, useMemo, useState } from "react";
-import Icon from "./CreateIcons";
+import Icon from "../shared/CreateIcons";
 import { basicIcons } from "./basicIcons";
 import { shapes } from "./createLibrary";
 import { BasicTile, DbGrid, ElementTile, PagedGrid, SetIconTile, ShapeTile, StockPhotoTile, TableTiles } from "./CreateElements";
-import { fetchCreatePage, fetchCreatePhotos } from "../../lib/catalog";
+import { fetchCreatePage, fetchCreatePhotos } from "../../../lib/catalog";
 import { saveRecent, withRecent } from "./createRecent";
 import { PhotoTile } from "./CreateBackground";
 import { QrPanel } from "./CreateQr";
-import { elements as trialElements } from "../../data/elementsData";
-import { matchesSearch } from "../../lib/search";
-import { pathFor } from "../../lib/router";
+import { elements as trialElements } from "../../../data/elementsData";
+import { matchesSearch } from "../../../lib/search";
+import { pathFor } from "../../../lib/router";
 
 // words that only name a kind of asset ("home icon" means home)
 const KIND_WORDS = [

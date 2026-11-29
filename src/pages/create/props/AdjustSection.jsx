@@ -2,8 +2,8 @@
 // Premium settings.
 // Part of the right dock's properties panel; ed is the editor's state and
 // actions, handed down by Create.
-import CreateAdjust from "../CreateAdjust";
-import { applyAdjust } from "../photoAdjust";
+import CreateAdjust from "../photo/CreateAdjust";
+import { applyAdjust } from "../photo/photoAdjust";
 
 export default function AdjustSection({ ed }) {
   const { sectionClass, active, adjustImage, canPremium, render } = ed;

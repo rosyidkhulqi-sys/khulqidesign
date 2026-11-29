@@ -7,11 +7,11 @@
 // preview pictures go to public-files: Create has to read them to open the
 // template. (Premium templates get locked to signed links with downloads.)
 import { StaticCanvas } from "fabric";
-import { supabase } from "../../lib/supabaseClient";
-import { insertAsset } from "../../lib/insertAsset";
-import { publicUrl, uploadToR2 } from "../../lib/r2";
+import { supabase } from "../../../lib/supabaseClient";
+import { insertAsset } from "../../../lib/insertAsset";
+import { publicUrl, uploadToR2 } from "../../../lib/r2";
 
-export { TEMPLATE_CATEGORIES } from "../../data/templateCategories";
+export { TEMPLATE_CATEGORIES } from "../../../data/templateCategories";
 
 const newCode = () => `KD-TP-${String(Math.floor(1_000_000 + Math.random() * 9_000_000))}`;
 

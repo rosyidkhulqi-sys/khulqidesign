@@ -4,22 +4,22 @@
 // The existing Icons catalog is reused here, without copying its records.
 // Searching happens in CreateSearch, one box for the whole library.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { askConfirm } from "../../lib/confirm";
-import Icon from "./CreateIcons";
+import { askConfirm } from "../../../lib/confirm";
+import Icon from "../shared/CreateIcons";
 import { basicIcons } from "./basicIcons";
 import { QrPanel } from "./CreateQr";
 import { qrSvg } from "./qrCode";
-import { TABLE_STYLES, tableArt } from "./createTable";
+import { TABLE_STYLES, tableArt } from "../tools/createTable";
 import { frameArt, photoFrames, shapeGroups, shapes, svgDataUrl } from "./createLibrary";
 import { clearRecent as forgetRecent, loadRecent, saveRecent, withRecent } from "./createRecent";
-import { elementCategories, elements as trialElements } from "../../data/elementsData";
+import { elementCategories, elements as trialElements } from "../../../data/elementsData";
 
 // the built-in parts of a category, shown after its uploaded ones
 const trialOf = (id) => elementCategories.find((c) => c.id === id)?.items ?? [];
-import { ELEMENT_CATEGORIES, elementCategoryLabel, elementCategoryStorageValues, normalizeElementCategory } from "../../data/elementCategories";
-import { countCreateCategories, fetchCreatePage, fetchCreatePartsByCode, fetchCreatePhotos, fetchIconCatalog } from "../../lib/catalog";
-import MockupTiles from "./mockup/MockupTiles";
-import useMockups from "./mockup/useMockups";
+import { ELEMENT_CATEGORIES, elementCategoryLabel, elementCategoryStorageValues, normalizeElementCategory } from "../../../data/elementCategories";
+import { countCreateCategories, fetchCreatePage, fetchCreatePartsByCode, fetchCreatePhotos, fetchIconCatalog } from "../../../lib/catalog";
+import MockupTiles from "../mockup/MockupTiles";
+import useMockups from "../mockup/useMockups";
 
 // how many tiles a category grid adds each time the list scrolls to its end
 const PAGE = 60;

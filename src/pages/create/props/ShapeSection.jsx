@@ -3,7 +3,7 @@
 // Part of the right dock's properties panel; ed is the editor's state and
 // actions, handed down by Create.
 import ShapePanel from "./ShapePanel";
-import { toHex } from "../colorTools";
+import { toHex } from "../shared/colorTools";
 
 export default function ShapeSection({ ed }) {
   const { sectionClass, shapeBar, locked, cropping, active, shapeCorner, setShapeCorner, setShapeSides, setShapeWeight, setShapeColor, isLine, lineStyle, unit, setProp } = ed;

@@ -4,7 +4,7 @@
 // then put on again, as a smart object's contents are in Photoshop.
 // Part of the right dock's properties panel; ed is the editor's state and
 // actions, handed down by Create.
-import Icon from "../CreateIcons";
+import Icon from "../shared/CreateIcons";
 
 export default function MockupSection({ ed }) {
   const { sectionClass, active, openMockup, showMockups } = ed;

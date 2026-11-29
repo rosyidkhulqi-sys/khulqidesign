@@ -2,7 +2,7 @@
 // first (free), then More with Temperature, Sharpen, Blur and the presets
 // (Premium, marked with the crown; free to try, as Premium elements).
 import { BASIC, PRESETS, PRO } from "./photoAdjust";
-import { PremiumMark } from "./CreateElements";
+import { PremiumMark } from "../library/CreateElements";
 
 function Slider({ label, value, min, onChange }) {
   return (

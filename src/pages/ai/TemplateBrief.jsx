@@ -2,7 +2,7 @@
 // way a client briefs a designer: the size, a style, the colors, and the
 // parts the design must hold (with the exact text, or left for the AI to
 // write). Everything is optional; Auto lets the AI decide.
-import { artboardPresets } from "../create/createLibrary";
+import { artboardPresets } from "../create/library/createLibrary";
 import { BRIEF_FIELDS } from "../../lib/aiTemplate";
 
 const STYLES = [

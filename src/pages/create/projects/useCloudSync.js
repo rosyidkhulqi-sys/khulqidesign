@@ -7,7 +7,7 @@
 // newest wins), a rename or delete follows, and a design that isn't in this
 // browser (made on another device) is fetched when it's opened.
 import { useEffect, useRef, useState } from "react";
-import { deleteCloudProject, listCloudProjects, loadCloudProject, renameCloudProject, saveCloudProject } from "../../lib/cloudProjects";
+import { deleteCloudProject, listCloudProjects, loadCloudProject, renameCloudProject, saveCloudProject } from "../../../lib/cloudProjects";
 import { listProjects, loadProject } from "./projectsStore";
 
 const SYNC_DELAY = 2000;

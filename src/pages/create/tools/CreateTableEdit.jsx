@@ -1,9 +1,9 @@
 // The right panel for a selected table: rows, columns and text size in one
 // row, then its style and font. Colors come from the Colors panel below.
-import NumberInput from "../../components/NumberInput";
-import FontPicker from "./FontPicker";
-import Icon from "./CreateIcons";
-import { loadFont } from "./createFonts";
+import NumberInput from "../../../components/NumberInput";
+import FontPicker from "../shared/FontPicker";
+import Icon from "../shared/CreateIcons";
+import { loadFont } from "../shared/createFonts";
 import { TABLE_MAX, TABLE_STYLES } from "./createTable";
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || lo)));

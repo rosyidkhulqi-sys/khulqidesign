@@ -11,7 +11,7 @@ import "./LogoMaker.css";
 import TemplateThumb from "../../components/TemplateThumb";
 import { supabase } from "../../lib/supabaseClient";
 import { publicUrl } from "../../lib/r2";
-import { loadFont } from "../create/createFonts";
+import { loadFont } from "../create/shared/createFonts";
 import { readLogoSession, saveLogoSession } from "./logoSession";
 
 const W = 1080;

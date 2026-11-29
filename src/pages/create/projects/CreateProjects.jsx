@@ -2,7 +2,7 @@
 // Click one to open it; the open design is marked. Designs are kept in this
 // browser for now (see projectsStore.js).
 import { useState } from "react";
-import Icon from "./CreateIcons";
+import Icon from "../shared/CreateIcons";
 import { timeAgo } from "./projectsStore";
 
 // designs shown at first, and added by each "Show more"

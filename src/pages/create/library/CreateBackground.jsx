@@ -2,7 +2,7 @@
 // click fills the whole page with a color or a photo. The page keeps a single
 // background, so choosing one replaces the last.
 import { DbGrid, PremiumMark } from "./CreateElements";
-import { fetchCreateBackgrounds } from "../../lib/catalog";
+import { fetchCreateBackgrounds } from "../../../lib/catalog";
 
 const COLORS = [
   "#ffffff", "#f4f1ea", "#d9d9d9", "#8a8f98", "#1d1d1d", "#000000",

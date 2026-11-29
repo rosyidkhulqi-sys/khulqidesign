@@ -14,7 +14,7 @@ import { loadKit, renderMockup } from "../../../lib/mockupRender";
 import { mockupKitUrl } from "../../../data/mockupKits";
 import { askLogin } from "../../../lib/authGate";
 import { pageImage } from "./pageImage";
-import Icon from "../CreateIcons";
+import Icon from "../shared/CreateIcons";
 import { loadImage, makeCanvas } from "./imageTools";
 
 

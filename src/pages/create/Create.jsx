@@ -20,31 +20,31 @@ import {
   loadSVGFromString,
   util,
 } from "fabric";
-import Icon from "./CreateIcons";
+import Icon from "./shared/CreateIcons";
 import TutorialModal from "../../components/TutorialModal";
 import AssetsMenu from "../../components/AssetsMenu";
 import { pathFor } from "../../lib/router";
 import { accountInfo } from "../../lib/account";
 import { tutorials } from "../../data/tutorials";
-import ElementsPanel, { PremiumMark } from "./CreateElements";
-import { qrSvg, qrText } from "./qrCode";
-import { QrEdit } from "./CreateQr";
-import { buildTable, cellAt, newTable, resizeTable, tableColors } from "./createTable";
-import CreateTableEdit from "./CreateTableEdit";
-import BackgroundPanel from "./CreateBackground";
-import CreateSearch from "./CreateSearch";
-import { SearchBox } from "./CreateElements";
+import ElementsPanel, { PremiumMark } from "./library/CreateElements";
+import { qrSvg, qrText } from "./library/qrCode";
+import { QrEdit } from "./library/CreateQr";
+import { buildTable, cellAt, newTable, resizeTable, tableColors } from "./tools/createTable";
+import CreateTableEdit from "./tools/CreateTableEdit";
+import BackgroundPanel from "./library/CreateBackground";
+import CreateSearch from "./library/CreateSearch";
+import { SearchBox } from "./library/CreateElements";
 import TemplateThumb from "../../components/TemplateThumb";
 import { elements as libraryElements } from "../../data/elementsData";
-import { basicIcons } from "./basicIcons";
-import { artboardPresets, photoFrames, shapes, svgDataUrl, textPresets } from "./createLibrary";
-import { loadFont, loadFontsOf, loadSiteFonts } from "./createFonts";
-import { pageThumbs } from "./pageThumbs";
+import { basicIcons } from "./library/basicIcons";
+import { artboardPresets, photoFrames, shapes, svgDataUrl, textPresets } from "./library/createLibrary";
+import { loadFont, loadFontsOf, loadSiteFonts } from "./shared/createFonts";
+import { pageThumbs } from "./export/pageThumbs";
 import DockSections from "./props/DockSections";
-import { MOD } from "./platform";
-import { handleShortcut } from "./createShortcuts";
-import useCloudSync from "./useCloudSync";
-import { beginDraw, dragDraw, endDraw, isDrawTool, setCanvasTool } from "./createDrawTools";
+import { MOD } from "./shared/platform";
+import { handleShortcut } from "./tools/createShortcuts";
+import useCloudSync from "./projects/useCloudSync";
+import { beginDraw, dragDraw, endDraw, isDrawTool, setCanvasTool } from "./tools/createDrawTools";
 import MockupStudio from "./mockup/MockupStudio";
 import MockupSection from "./props/MockupSection";
 import GuideSection from "./props/GuideSection";
@@ -52,17 +52,17 @@ import { brandSource } from "./brand/brandSource";
 import { GUIDE_BOARD, buildGuidePages } from "./brand/brandPages";
 import { pageImage } from "./mockup/pageImage";
 import { openLogoMaker, readLogoSession } from "../ai/logoSession";
-import useStagePan from "./useStagePan";
-import { basicFiltersJson, basicOnly, isProAdjust } from "./photoAdjust";
-import "./createHandles";
-import { regularPolygonPath } from "./shapePath";
-import { CreateColorPanel } from "./CreateColors";
-import { colorObjectKey, documentColorsOf, toHex } from "./colorTools";
-import { attachGuides } from "./createGuides";
-import { beginCrop } from "./createCrop";
-import ProjectsPanel from "./CreateProjects";
-import LayersPanel from "./CreateLayers";
-import AiPanel from "./CreateAi";
+import useStagePan from "./tools/useStagePan";
+import { basicFiltersJson, basicOnly, isProAdjust } from "./photo/photoAdjust";
+import "./tools/createHandles";
+import { regularPolygonPath } from "./tools/shapePath";
+import { CreateColorPanel } from "./shared/CreateColors";
+import { colorObjectKey, documentColorsOf, toHex } from "./shared/colorTools";
+import { attachGuides } from "./tools/createGuides";
+import { beginCrop } from "./tools/createCrop";
+import ProjectsPanel from "./projects/CreateProjects";
+import LayersPanel from "./tools/CreateLayers";
+import AiPanel from "./library/CreateAi";
 import {
   currentProjectId,
   deleteProject,
@@ -73,11 +73,11 @@ import {
   renameProject,
   saveProject,
   setCurrentProject,
-} from "./projectsStore";
+} from "./projects/projectsStore";
 import "./Create.css";
 import { supabase } from "../../lib/supabaseClient";
-import PublishTemplate from "./PublishTemplate";
-import { fetchTemplates, updateTemplate } from "./templatePublish";
+import PublishTemplate from "./projects/PublishTemplate";
+import { fetchTemplates, updateTemplate } from "./projects/templatePublish";
 import { clearTemplateEdit, peekTemplateEdit } from "../../lib/templateEdit";
 import { fetchCreateParts, fetchIconCatalog, fetchPublished, toVector } from "../../lib/catalog";
 import { askLogin } from "../../lib/authGate";
@@ -87,8 +87,8 @@ import { checkCutout, countCutout, cutoutQuota as fetchCutoutQuota } from "../..
 import NumberInput from "../../components/NumberInput";
 import { fetchMembership } from "../../lib/billing";
 import { emptyKit, fetchBrandKit, saveBrandKit } from "../../lib/brandKit";
-import CreateBrand from "./CreateBrand";
-import { hasAnimation, playPage } from "./createAnimate";
+import CreateBrand from "./library/CreateBrand";
+import { hasAnimation, playPage } from "./animate/createAnimate";
 
 // shown in Download when the open page is animated
 const motionFormats = [
@@ -916,7 +916,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     setResizeSeconds(0);
     setResizeStage("pages");
     try {
-      const { resizePages, describePages, applyLayout } = await import("./resizeDesign");
+      const { resizePages, describePages, applyLayout } = await import("./export/resizeDesign");
       const original = currentPages();
       let pages = await resizePages(original, from, { w, h }, LOCK_PROPS);
       setAiResizeNote(null);
@@ -2746,7 +2746,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     if (format === "mp4" || format === "gif") {
       if (motionProgress !== null) return;
       setMotionProgress(0);
-      import("./exportMotion")
+      import("./export/exportMotion")
         .then(({ buildPageMp4, buildPageGif }) => (format === "mp4" ? buildPageMp4 : buildPageGif)(c, b, setMotionProgress))
         .then((blob) => {
           const { index, list } = pagesRef.current;
@@ -2764,7 +2764,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       if (pdfProgress !== null) return;
       const pages = currentPages();
       setPdfProgress(0);
-      import("./exportPdf")
+      import("./export/exportPdf")
         .then(({ buildPdf }) => buildPdf(pages, b, setPdfProgress, { draft }))
         .then((blob) => {
           const href = URL.createObjectURL(blob);
@@ -2801,7 +2801,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     const scaleTag = format !== "svg" && exportScale > 1 ? `@${exportScale}x` : "";
     const file = `${slug || "khulqidesign"}-${b.w}x${b.h}${pageTag}${scaleTag}`;
     if (draft) {
-      import("./draftMark")
+      import("./export/draftMark")
         .then(({ premiumAreas, stampDataUrl }) => stampDataUrl(url, premiumAreas(c), exportScale))
         .then((stamped) => save(stamped, `${file}-draft.jpg`))
         .catch(() => window.alert("The draft couldn't be made. Try again."));

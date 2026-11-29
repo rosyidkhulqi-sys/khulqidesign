@@ -3,7 +3,7 @@
 // (a photo, an element, a filled frame, a whole Premium template). Free items
 // stay clean. Premium photos already carry it; elements and templates don't,
 // so it's drawn here for all of them alike.
-import { isProAdjust } from "./photoAdjust";
+import { isProAdjust } from "../photo/photoAdjust";
 
 const WORD = "KHULQIDESIGN";
 

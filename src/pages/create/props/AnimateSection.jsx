@@ -1,7 +1,7 @@
 // An entrance and a loop; choosing one plays it.
 // Part of the right dock's properties panel; ed is the editor's state and
 // actions, handed down by Create.
-import CreateAnimate from "../CreateAnimatePanel";
+import CreateAnimate from "../animate/CreateAnimatePanel";
 
 export default function AnimateSection({ ed }) {
   const { sectionClass, active, animOf, playing, setAnim, stopPlay, play } = ed;

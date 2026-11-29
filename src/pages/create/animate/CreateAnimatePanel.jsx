@@ -1,7 +1,7 @@
 // The Animate section of the inspector: In and Loop as small tiles, each
 // with a line picture of its motion that plays when the pointer is over it,
 // so the choice is clear without reading. Choosing one plays it on the page.
-import Icon from "./CreateIcons";
+import Icon from "../shared/CreateIcons";
 import { ENTRANCES, LOOPS } from "./createAnimate";
 
 // one picture per motion: a block, with ghosts or marks for the movement

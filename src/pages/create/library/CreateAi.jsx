@@ -2,8 +2,8 @@
 // text use the AI service: an admin trial for now, each use logged with its
 // cost to price KD AI credits.
 import { useRef, useState } from "react";
-import { Sparkle } from "../../components/AiSearchButton";
-import { createElement, saveAiElement, writeText } from "../../lib/aiCreate";
+import { Sparkle } from "../../../components/AiSearchButton";
+import { createElement, saveAiElement, writeText } from "../../../lib/aiCreate";
 
 const tools = [
   ["element", "Generate an element", "Describe an illustration or an element, and it's drawn as a vector and placed on the page."],

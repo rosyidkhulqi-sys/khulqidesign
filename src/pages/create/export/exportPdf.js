@@ -6,7 +6,7 @@
 // PDF, which the browser can't get from Google Fonts.) jsPDF loads only when
 // someone asks for a PDF.
 import { StaticCanvas } from "fabric";
-import { loadFontsOf } from "./createFonts";
+import { loadFontsOf } from "../shared/createFonts";
 import { premiumAreas, stampDataUrl } from "./draftMark";
 
 // print formats get their real paper size; screen formats count 96 px an inch

@@ -2,9 +2,9 @@
 // shortcut in the tooltip.
 // Part of the right dock's properties panel; ed is the editor's state and
 // actions, handed down by Create.
-import Icon from "../CreateIcons";
+import Icon from "../shared/CreateIcons";
 import NumberInput from "../../../components/NumberInput";
-import { MOD } from "../platform";
+import { MOD } from "../shared/platform";
 
 export default function PositionSection({ ed }) {
   const { sectionClass, active, setProp, render, isText, isSelection, setSize, lockRatio, setLockRatio, isGroup, group, ungroup, arrange } = ed;

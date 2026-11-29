@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import TemplateThumb from "../../components/TemplateThumb";
-import { fetchTemplates } from "../create/templatePublish";
+import { fetchTemplates } from "../create/projects/templatePublish";
 import "../vectors/Vectors.css";
 import "./Templates.css";
 import Breadcrumb from "../../components/Breadcrumb";

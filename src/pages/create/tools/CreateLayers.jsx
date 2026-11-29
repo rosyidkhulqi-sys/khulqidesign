@@ -2,7 +2,7 @@
 // select, drag to reorder, and hide or lock each one.
 import { useState } from "react";
 import { Circle, FabricImage, Group, Line, Rect, Textbox, Triangle } from "fabric";
-import Icon from "./CreateIcons";
+import Icon from "../shared/CreateIcons";
 
 // a steady key per element, since elements carry no id of their own
 const keys = new WeakMap();

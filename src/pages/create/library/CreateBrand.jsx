@@ -2,9 +2,9 @@
 // with their account and ready in every design. Click a color to paint the
 // selection (or the page when nothing is selected), a logo to place it.
 import { useRef, useState } from "react";
-import FontPicker from "./FontPicker";
-import Icon from "./CreateIcons";
-import { MAX_COLORS, MAX_LOGOS, MAX_LOGO_BYTES } from "../../lib/brandKit";
+import FontPicker from "../shared/FontPicker";
+import Icon from "../shared/CreateIcons";
+import { MAX_COLORS, MAX_LOGOS, MAX_LOGO_BYTES } from "../../../lib/brandKit";
 
 const readAsDataUrl = (file) =>
   new Promise((resolve, reject) => {

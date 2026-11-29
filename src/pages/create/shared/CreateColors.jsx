@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Color, Gradient } from "fabric";
 import { leaves, paletteOf } from "./colorTools";
-import NumberInput from "../../components/NumberInput";
+import NumberInput from "../../../components/NumberInput";
 
 const COLOR_GROUPS = [
   {

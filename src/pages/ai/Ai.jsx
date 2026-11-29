@@ -10,7 +10,7 @@ import { Sparkle } from "../../components/AiSearchButton";
 import { aiReady } from "../../lib/ai";
 import { briefPayload, emptyBrief, generateTemplate } from "../../lib/aiTemplate";
 import { supabase } from "../../lib/supabaseClient";
-import { loadFont } from "../create/createFonts";
+import { loadFont } from "../create/shared/createFonts";
 import TemplateThumb from "../../components/TemplateThumb";
 import TemplateBrief from "./TemplateBrief";
 import AnimateIcon from "./AnimateIcon";

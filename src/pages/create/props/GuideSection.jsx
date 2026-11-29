@@ -2,7 +2,7 @@
 // (the selected element, or the open page), opened as a new design of 16:9
 // slides that stay editable. Part of the right dock's properties panel; ed
 // is the editor's state and actions, handed down by Create.
-import Icon from "../CreateIcons";
+import Icon from "../shared/CreateIcons";
 
 const CONTENTS = [
   "Cover and contents",
