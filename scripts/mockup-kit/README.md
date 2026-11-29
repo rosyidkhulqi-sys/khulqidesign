@@ -48,6 +48,21 @@ python kitrender.py out/kit path/to/mockup.jpg out/check.jpg  # render from the 
 preview (0 to 255). The first nine mockups (MK AI 1126) all came out under 2:
 the same picture.
 
+## The browser kit builder
+
+`src/lib/mockupKit.js` builds the same kit from the PSD and the PNG in the
+browser (ag-psd), so a new mockup needs no Python. `check-kit.mjs` builds a
+mockup folder's kit with it, compares kit.json with the Python kit in its
+`kit/` folder, and renders both against Photoshop's JPG:
+
+```
+node check-kit.mjs  <repo>  path/to/mockup-folder  out/dir
+```
+
+On the first nine mockups every kit.json matched (07's mask box sits one
+pixel lower, from float rounding) and the renders differ from Photoshop as
+little as Python's (0.61 to 1.85).
+
 ## The browser renderer
 
 `src/lib/mockupRender.js` draws a mockup from its kit in the browser with the
