@@ -77,13 +77,14 @@ function ElementUpload({ onPublished }) {
   const update = (base, patch) => setItems((list) => list.map((it) => (it.base === base ? { ...it, ...patch } : it)));
 
   const addFiles = async (fileList) => {
-    const known = new Set(items.map((it) => it.base));
+    // a file that couldn't be read can be dropped again: its row is replaced
+    const known = new Set(items.filter((it) => it.format || it.status !== "failed").map((it) => it.base));
     const fresh = [...fileList]
       .filter((f) => isElementFile(f) && !known.has(f.name))
       .map((file) => ({
         base: file.name,
         file,
-        thumb: URL.createObjectURL(file),
+        thumb: null,
         title: "",
         format: "",
         kind: "element",
@@ -95,12 +96,19 @@ function ElementUpload({ onPublished }) {
         message: "Reading the file",
         progress: 0,
       }));
-    setItems((list) => [...list, ...fresh]);
+    const again = new Set(fresh.map((it) => it.base));
+    setItems((list) => [...list.filter((it) => !again.has(it.base)), ...fresh]);
 
+    // one file at a time, copied into memory first: hundreds of previews
+    // opening the files on a disk at once made Safari refuse to read them
+    // ("The I/O read operation failed"), and a copy can't go stale if the
+    // file on disk is written again later
     for (const item of fresh) {
       try {
-        const info = await readElement(item.file);
-        update(item.base, { ...info, status: "ready", message: `${info.width} × ${info.height}` });
+        const { file } = item;
+        const copy = new File([await file.arrayBuffer()], file.name, { type: file.type, lastModified: file.lastModified });
+        const info = await readElement(copy);
+        update(item.base, { ...info, file: copy, thumb: URL.createObjectURL(copy), status: "ready", message: `${info.width} × ${info.height}` });
       } catch (e) {
         update(item.base, { status: "failed", message: e.message });
       }
@@ -203,7 +211,7 @@ function ElementUpload({ onPublished }) {
               const locked = publishing || it.status === "done" || it.status === "uploading" || !it.format;
               return (
                 <div className={`ad-item is-${it.status === "failed" ? "error" : it.status}`} key={it.base}>
-                  <div className="ad-thumb is-icon"><img src={it.thumb} alt="" /></div>
+                  <div className="ad-thumb is-icon">{it.thumb && <img src={it.thumb} alt="" />}</div>
                   <div className="ad-fields">
                     <input value={it.title} placeholder="Short title" maxLength={100} disabled={locked} aria-label="Title"
                            onChange={(e) => update(it.base, { title: e.target.value })} />
