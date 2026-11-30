@@ -3065,7 +3065,11 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
   const onToolUp = useEffectEvent(() => {
     if (penRef.current && toolRef.current === "pen") {
-      penUp(fc.current, penRef.current);
+      // let go on the first point: the shape closes
+      if (penUp(fc.current, penRef.current) === "closed") {
+        finishPen(true);
+        pickTool("select");
+      }
       return;
     }
     const d = drawing.current;

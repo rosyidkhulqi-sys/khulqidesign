@@ -36,11 +36,44 @@ test("clicking the first point closes the shape; it gets a fill", () => {
   let { pen } = click(c, null, 0, 0);
   ({ pen } = click(c, pen, 100, 0));
   ({ pen } = click(c, pen, 100, 100));
-  const r = penDown(c, pen, { x: 3, y: 2 }, false);
-  assert.equal(r.done, "closed");
+  const r = penDown(c, pen, { x: 8, y: 6 }, false);
+  assert.equal(r.done, undefined, "the press starts closing");
+  assert.equal(penUp(c, r.pen), "closed", "letting go closes it");
   const path = penFinish(c, r.pen, true, 1000);
   assert.equal(path.fill, "#000000");
   assert.equal(c.objects.size, 0, "the preview is gone");
+});
+
+test("near the first point the cursor is pulled onto it", () => {
+  const c = canvas();
+  let { pen } = click(c, null, 0, 0);
+  ({ pen } = click(c, pen, 100, 0));
+  ({ pen } = click(c, pen, 100, 100));
+  penMove(c, pen, { x: 10, y: 8 }, false);
+  assert.equal(pen.nearStart, true);
+  penMove(c, pen, { x: 40, y: 40 }, false);
+  assert.equal(pen.nearStart, false);
+});
+
+test("a drag on the first point bends the closing curve", () => {
+  const c = canvas();
+  let { pen } = click(c, null, 0, 0);
+  ({ pen } = click(c, pen, 100, 0));
+  ({ pen } = click(c, pen, 100, 100));
+  ({ pen } = penDown(c, pen, { x: 2, y: 2 }, false));
+  penMove(c, pen, { x: -30, y: 20 }, false);
+  assert.equal(penUp(c, pen), "closed");
+  assert.deepEqual(pen.anchors[0].hout, { x: -30, y: 20 });
+  assert.deepEqual(pen.anchors[0].hin, { x: 30, y: -20 });
+  assert.match(penFinish(c, pen, true, 1000).path.map((cmd) => cmd[0]).join(""), /Z$/);
+});
+
+test("with only two points the first one doesn't close", () => {
+  const c = canvas();
+  let { pen } = click(c, null, 0, 0);
+  ({ pen } = click(c, pen, 100, 0));
+  penMove(c, pen, { x: 3, y: 3 }, false);
+  assert.equal(pen.nearStart, false);
 });
 
 test("clicking the last point again (a double-click) ends an open line; it gets a stroke", () => {
