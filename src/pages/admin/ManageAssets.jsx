@@ -23,6 +23,9 @@ import { assetQuery } from "./assetQuery";
 
 const LABEL = { vector: "vectors", icon: "icons", logo: "logos", footage: "clips", template: "templates", element: "elements", photo: "photos", mockup: "mockups", font: "fonts" };
 const PAGE_SIZE = 50;
+// Review mode (curation) is built but kept off until contributors upload
+// (long term); it also needs migration 20261130000002_asset_review.sql
+const REVIEW_ON = false;
 const NO_FILTERS = { search: "", batch: "", category: "", kind: "", month: "", license: "", status: "", review: "", sort: "newest" };
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -293,17 +296,17 @@ export function ManageAssetRows({ type = "vector", refreshKey, batchId = null, e
           <option value="published">On the site</option>
           <option value="hidden">Hidden</option>
         </select>
-        <select value={filters.review} onChange={setFilter("review")} aria-label="Review">
+        {REVIEW_ON && <select value={filters.review} onChange={setFilter("review")} aria-label="Review">
           <option value="">Any review</option>
           <option value="none">Not reviewed</option>
           <option value="keep">Kept</option>
           {type === "vector" && <option value="element">To Elements</option>}
-        </select>
+        </select>}
         {/* in All files and inside each batch: the filtered list, one by one */}
-        <button type="button" className="ad-review-open" onClick={() => setReviewing(true)}
+        {REVIEW_ON && <button type="button" className="ad-review-open" onClick={() => setReviewing(true)}
                 title="Go through these one by one: K keep, E to Elements, H hide">
           Review
-        </button>
+        </button>}
         <select value={filters.sort} onChange={setFilter("sort")} aria-label="Sort">
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
