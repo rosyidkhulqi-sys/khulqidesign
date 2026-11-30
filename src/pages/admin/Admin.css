@@ -824,3 +824,116 @@
 .ad-font-previews .ad-icon-remove { top: 6px; right: 6px; }
 .ad-font textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #333; border-radius: 8px; background: #0b0b0c; color: var(--white); font: inherit; font-size: 14px; resize: vertical; }
 .ad-font-nopreview { grid-column: 1 / -1; margin: 0; }
+
+/* Review mode: one asset at a time, big, decided with the keyboard */
+.ad-review-open {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ad-review-open:hover { border-color: rgba(255, 255, 255, 0.4); }
+.ad-review {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 24px 24px;
+  background: #0d0f12;
+  color: #c6cad0;
+}
+.ad-review-top { display: flex; align-items: center; gap: 16px; font-size: 14px; }
+.ad-review-top strong { color: var(--white); font-size: 16px; }
+.ad-review-counts { color: #8fd19e; }
+.ad-review-top button {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--white);
+  font: inherit;
+  cursor: pointer;
+}
+.ad-review kbd {
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  font: 11px/18px inherit;
+  text-align: center;
+  opacity: 0.85;
+}
+.ad-review-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; }
+.ad-review-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  border-radius: 12px;
+  background: #f4f4f5;
+  overflow: hidden;
+}
+.ad-review-picture img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ad-review-was {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(13, 15, 18, 0.8);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ad-review-side { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.ad-review-side h3 { margin: 0; color: var(--white); font-size: 17px; line-height: 1.35; }
+.ad-review-meta { margin: 0; color: #8d939b; font-size: 12px; }
+.ad-review-actions { display: grid; gap: 8px; margin-top: 8px; }
+.ad-review-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--white);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ad-review-actions button:hover { background: rgba(255, 255, 255, 0.09); }
+.ad-review-actions .is-keep { border-color: rgba(143, 209, 158, 0.5); }
+.ad-review-actions .is-element { border-color: rgba(91, 140, 255, 0.55); }
+.ad-review-actions .is-hide { border-color: rgba(255, 139, 146, 0.45); }
+.ad-review-nav { display: flex; gap: 8px; }
+.ad-review-nav button {
+  flex: 1;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: transparent;
+  color: #c6cad0;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ad-review-nav button:disabled { opacity: 0.4; cursor: default; }
+.ad-review-hint { margin: 4px 0 0; color: #6f7378; font-size: 12px; line-height: 1.5; }
+.ad-review-empty { flex: 1; display: grid; place-content: center; gap: 12px; text-align: center; font-size: 15px; }
+.ad-review-empty button { padding: 8px 14px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; background: transparent; color: var(--white); font: inherit; cursor: pointer; }
+@media (max-width: 860px) { .ad-review-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; } }

@@ -8,25 +8,22 @@ import { askConfirm } from "../../lib/confirm";
 import { supabase } from "../../lib/supabaseClient";
 import { publicUrl } from "../../lib/r2";
 import { industries } from "../../data/logosData";
-import { VECTOR_CATEGORY_OPTIONS, vectorCategoryStorageValues } from "../../data/vectorCategories";
+import { VECTOR_CATEGORY_OPTIONS } from "../../data/vectorCategories";
 import { MOCKUP_CATEGORY_OPTIONS, PHOTO_CATEGORY_OPTIONS } from "../../data/stockCategories";
 import { FONT_CATEGORIES } from "./fontPublish";
-import {
-  backgroundCategoryLabel,
-  elementCategoryLabel,
-  elementCategoryStorageValues,
-} from "../../data/elementCategories";
+import { backgroundCategoryLabel, elementCategoryLabel } from "../../data/elementCategories";
 import { CATEGORIES } from "./adminCategories";
 import { BACKGROUND_CATEGORIES, ELEMENT_CATEGORIES } from "./elementPublish";
 import EditAsset from "./EditAsset";
 import ManageIconSets from "./ManageIconSets";
 import ManageBatches from "./ManageBatches";
 import { deleteAsset } from "./batches";
+import ReviewMode from "./ReviewMode";
+import { assetQuery } from "./assetQuery";
 
 const LABEL = { vector: "vectors", icon: "icons", logo: "logos", footage: "clips", template: "templates", element: "elements", photo: "photos", mockup: "mockups", font: "fonts" };
-const FIELDS = "id, code, ref_code, source_name, title, description, keywords, category, industry, style, license, ai_generated, editorial, price_cents, sold_at, status, thumb_key, preview_key, preview_video_key, files, created_at, batch_id, batch:upload_batches(name)";
 const PAGE_SIZE = 50;
-const NO_FILTERS = { search: "", batch: "", category: "", kind: "", month: "", license: "", status: "", sort: "newest" };
+const NO_FILTERS = { search: "", batch: "", category: "", kind: "", month: "", license: "", status: "", review: "", sort: "newest" };
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -61,49 +58,7 @@ function monthOptions() {
 }
 
 function loadAssets(type, filters, page) {
-  let query = supabase.from("assets").select(FIELDS, { count: "exact" }).eq("type", type);
-
-  // every word has to match somewhere; only letters and digits reach the
-  // filter, as commas and brackets mean something to it
-  filters.search
-    .split(/\s+/)
-    .map((word) => word.replace(/[^\p{L}\p{N}-]/gu, ""))
-    .filter(Boolean)
-    .forEach((word) => {
-      query = query.or(
-        `title.ilike.%${word}%,code.ilike.%${word}%,ref_code.ilike.%${word}%,source_name.ilike.%${word}%,keywords.cs.{${word.toLowerCase()}}`
-      );
-    });
-
-  if (filters.category) {
-    if (type === "logo") query = query.eq("industry", filters.category);
-    else if (type === "vector") query = query.in("category", vectorCategoryStorageValues(filters.category));
-    else if (type === "element" && filters.category === "graphics" && filters.kind !== "background") {
-      query = query.in("category", elementCategoryStorageValues(filters.category));
-    }
-    else query = query.eq("category", filters.category);
-  }
-  // an element-only category means elements, even with "All types"
-  if (type === "element" && !filters.kind && ELEMENT_CATEGORIES.includes(filters.category)) {
-    query = query.neq("style", "background");
-  }
-  if (filters.kind === "background") query = query.eq("style", "background");
-  if (filters.kind === "element") query = query.neq("style", "background");
-  if (filters.batch) query = query.eq("batch_id", filters.batch);
-  if (filters.license) query = query.eq("license", filters.license);
-  if (filters.status) query = query.eq("status", filters.status);
-  if (filters.month) {
-    const [year, month] = filters.month.split("-").map(Number);
-    query = query
-      .gte("created_at", new Date(year, month - 1, 1).toISOString())
-      .lt("created_at", new Date(year, month, 1).toISOString());
-  }
-
-  query = filters.sort === "title"
-    ? query.order("title", { ascending: true })
-    : query.order("created_at", { ascending: filters.sort === "oldest" });
-
-  return query.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
+  return assetQuery(type, filters).range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
 }
 
 // batchId: show one batch only (inside the Batches view), without the
@@ -137,6 +92,8 @@ export function ManageAssetRows({ type = "vector", refreshKey, batchId = null, e
   const [bulk, setBulk] = useState(null);
   // the id of the asset being edited
   const [editing, setEditing] = useState(null);
+  // Review mode open, over the list
+  const [reviewing, setReviewing] = useState(false);
   const [error, setError] = useState(null);
 
   // reloads when the filters change and after each publish (refreshKey);
@@ -287,6 +244,13 @@ export function ManageAssetRows({ type = "vector", refreshKey, batchId = null, e
   return (
     <div className={batchId || embedded ? "ad-batch-files" : "ad-manage"}>
       {!batchId && !embedded && <h2>Uploaded {LABEL[type]} <span>{total}</span></h2>}
+      {reviewing && (
+        <ReviewMode type={type} filters={filters} noun={LABEL[type]}
+                    onClose={(changed) => {
+                      setReviewing(false);
+                      if (changed) setReload((n) => n + 1);
+                    }} />
+      )}
 
       <div className="ad-filters">
         <input
@@ -329,6 +293,18 @@ export function ManageAssetRows({ type = "vector", refreshKey, batchId = null, e
           <option value="published">On the site</option>
           <option value="hidden">Hidden</option>
         </select>
+        <select value={filters.review} onChange={setFilter("review")} aria-label="Review">
+          <option value="">Any review</option>
+          <option value="none">Not reviewed</option>
+          <option value="keep">Kept</option>
+          {type === "vector" && <option value="element">To Elements</option>}
+        </select>
+        {!batchId && !embedded && (
+          <button type="button" className="ad-review-open" onClick={() => setReviewing(true)}
+                  title="Go through these one by one: K keep, E to Elements, H hide">
+            Review
+          </button>
+        )}
         <select value={filters.sort} onChange={setFilter("sort")} aria-label="Sort">
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
