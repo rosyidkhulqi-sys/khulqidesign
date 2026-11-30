@@ -32,6 +32,7 @@ export const MOCKUP_CATEGORY_OPTIONS = [
   ["stationery", "Stationery & Branding"],
   ["print", "Posters & Print"],
   ["packaging", "Packaging"],
+  ["drinkware", "Mugs & Drinkware"],
   ["apparel", "Apparel"],
   ["signage", "Signs & Outdoor"],
   ["social", "Social Media"],
