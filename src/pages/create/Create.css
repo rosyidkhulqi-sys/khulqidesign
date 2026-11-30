@@ -2736,3 +2736,41 @@
 }
 /* the picked kind is plain white: the red dot stays the tool strip's */
 .create-tool-kinds button.active::after { display: none; }
+
+/* a logo's next steps, floating over the canvas (Logo Maker designs) */
+.ct-next {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 140px);
+  padding: 5px 6px 5px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  color: #929497;
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.ct-next button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+.ct-next button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+.ct-next button:disabled { color: #929497; cursor: default; }
+.ct-next .ct-next-close { width: 28px; padding: 0; justify-content: center; color: #929497; }
+@media (max-width: 860px) { .ct-next { display: none; } }

@@ -363,6 +363,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   const [showNew, setShowNew] = useState(() => !draft && !opening.any);
   // the keyboard shortcuts list (?)
   const [showKeys, setShowKeys] = useState(false);
+  // the logo's next steps, put away for this visit
+  const [nextHidden, setNextHidden] = useState(false);
   const [custom, setCustom] = useState({ w: 1080, h: 1080 });
   // the Resize window: the size picked in it ({ w, h, label }), and whether
   // the pages are being redone
@@ -3646,6 +3648,22 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
           {/* STAGE + BOTTOM BAR */}
           <div className="create-center" inert={aiBusy}>
+            {/* a logo from the Logo Maker: what usually comes next, one click away */}
+            {fromLogoMaker && !nextHidden && !cropping && (
+              <div className="ct-next" role="note">
+                <span>Next for your logo:</span>
+                <button type="button" onClick={() => showMockups(true)}>
+                  <Icon name="dockMockup" size={14} /> Put on a mockup
+                </button>
+                <span aria-hidden="true">·</span>
+                <button type="button" onClick={makeGuideline} disabled={Boolean(guideBusy)}>
+                  <Icon name="dockGuide" size={14} /> {guideBusy ? `${guideBusy}…` : "Make a brand guideline"}
+                </button>
+                <button type="button" className="ct-next-close" onClick={() => setNextHidden(true)} aria-label="Hide these suggestions" title="Hide">
+                  <Icon name="close" size={12} />
+                </button>
+              </div>
+            )}
             {/* the tool strip, floating at the canvas's left edge: Select and
                 Hand, then the drawing tools; the open one has the red dot */}
             {!cropping && (
