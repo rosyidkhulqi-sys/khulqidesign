@@ -54,6 +54,7 @@ import { pageImage } from "./mockup/pageImage";
 import { drawPlaced, shrunk } from "./mockup/renderPlaced";
 import ShortcutsDialog from "./tools/ShortcutsDialog";
 import { penDown, penFinish, penMove, penUp } from "./tools/penTool";
+import { editPoints, hasPoints, pointsChanged, stopPoints } from "./tools/directSelect";
 import { rescaled } from "./export/cleanTargets";
 import { openLogoMaker, readLogoSession } from "../ai/logoSession";
 import useStagePan from "./tools/useStagePan";
@@ -467,6 +468,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   const drawing = useRef(null);
   // the Pen's path while it's being drawn (tools/penTool.js)
   const penRef = useRef(null);
+  // the path showing its points (Direct Selection, tools/directSelect.js)
+  const pointsRef = useRef(null);
   // the Hand on the tool strip: the hand stays on without Space
   const [handLock, setHandLock] = useState(false);
   const handLockRef = useRef(false);
@@ -2874,12 +2877,65 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
   /* ---------- canvas lifecycle ---------- */
 
+  // the Pen's path in progress ends: put on the page (closed or open), then
+  // Select, as after drawing a shape
+  const finishPen = (closed = false) => {
+    const c = fc.current;
+    const pen = penRef.current;
+    if (!c || !pen) return;
+    penRef.current = null;
+    const path = penFinish(c, pen, closed, unit());
+    if (!path) return;
+    path.setCoords();
+    c.add(path);
+    c.setActiveObject(path);
+    c.requestRenderAll();
+    setActive(path);
+    commit();
+  };
+
+  const pickTool = (pick) => {
+    const c = fc.current;
+    if (!c) return;
+    stopTextEditing();
+    // leaving the Pen keeps what was drawn
+    if (penRef.current) finishPen(false);
+    // a shape kind (rect, ellipse, polygon) is the Shape tool drawing that kind
+    let next = pick;
+    if (SHAPE_KINDS.includes(pick)) {
+      shapeKindRef.current = pick;
+      setShapeKind(pick);
+      next = "shape";
+    }
+    toggleHand(next === "hand");
+    const kept = next === "hand" ? "select" : next;
+    toolRef.current = kept;
+    setTool(kept);
+    setCanvasTool(c, kept, unit());
+    showPoints();
+  };
+
+  // Direct Selection on: the selected path shows its points; off (or another
+  // object picked), the box comes back
+  const showPoints = () => {
+    const c = fc.current;
+    const obj = c?.getActiveObject() ?? null;
+    const want = toolRef.current === "direct" && hasPoints(obj) ? obj : null;
+    if (pointsRef.current && pointsRef.current !== want) {
+      stopPoints(pointsRef.current);
+      pointsRef.current = null;
+    }
+    if (want && editPoints(want)) pointsRef.current = want;
+    c?.requestRenderAll();
+  };
+
   const syncSelection = useEffectEvent(() => {
     // picking anything else (or nothing) ends Adjust photo
     if (frameAdjust.current && fc.current.getActiveObject() !== frameAdjust.current.ghost) {
       endFrameAdjust();
       return;
     }
+    showPoints();
     setActive(fc.current.getActiveObject() || null);
     refresh();
   });
@@ -2897,12 +2953,18 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       if (text) return editGroupText(target, text);
     }
     if (target?.kdMockup) return openMockup(target.kdMockup, target);
+    // a path or polygon: its points, as Figma opens a vector
+    if (hasPoints(target) && !isLocked(target)) {
+      fc.current.setActiveObject(target);
+      return pickTool("direct");
+    }
     if (framePhoto(target)) startFrameAdjust(target);
     else if (target instanceof FabricImage && !target.kdGhost) startCrop();
   });
 
-  const onModified = useEffectEvent(() => {
+  const onModified = useEffectEvent((opt) => {
     if (cropRef.current) return;
+    pointsChanged(opt?.target);
     syncSelection();
     commit();
   });
@@ -2963,43 +3025,6 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   });
 
   /* ---------- canvas tools: pencil, shape, line, text ---------- */
-
-  // the Pen's path in progress ends: put on the page (closed or open), then
-  // Select, as after drawing a shape
-  const finishPen = (closed = false) => {
-    const c = fc.current;
-    const pen = penRef.current;
-    if (!c || !pen) return;
-    penRef.current = null;
-    const path = penFinish(c, pen, closed, unit());
-    if (!path) return;
-    path.setCoords();
-    c.add(path);
-    c.setActiveObject(path);
-    c.requestRenderAll();
-    setActive(path);
-    commit();
-  };
-
-  const pickTool = (pick) => {
-    const c = fc.current;
-    if (!c) return;
-    stopTextEditing();
-    // leaving the Pen keeps what was drawn
-    if (penRef.current) finishPen(false);
-    // a shape kind (rect, ellipse, polygon) is the Shape tool drawing that kind
-    let next = pick;
-    if (SHAPE_KINDS.includes(pick)) {
-      shapeKindRef.current = pick;
-      setShapeKind(pick);
-      next = "shape";
-    }
-    toggleHand(next === "hand");
-    const kept = next === "hand" ? "select" : next;
-    toolRef.current = kept;
-    setTool(kept);
-    setCanvasTool(c, kept, unit());
-  };
 
   const onToolDown = useEffectEvent((opt) => {
     const kind = toolRef.current;
@@ -3713,6 +3738,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
               <div className="create-tools" role="toolbar" aria-label="Tools" aria-orientation="vertical">
                 {[
                   ["select", "toolSelect", "Select", "V"],
+                  ["direct", "toolDirect", "Direct selection: drag a path's points and curve handles", "A, or double-click a path"],
                   ["hand", "hand", "Hand: drag to move around", "H, or hold Space"],
                   null,
                   ["pencil", "toolPencil", "Pencil: draw freely", "B"],

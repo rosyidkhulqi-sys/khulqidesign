@@ -45,6 +45,7 @@ const paths = {
   chevronRight: <path d="M9 6l6 6-6 6" />,
   // the canvas tool strip and the right dock's sections, in Khulqidesign's own drawing
   toolSelect: <path d="M6 4l12 7.5-5.2 1.3L10.3 18z" />,
+  toolDirect: <><path d="M6 4l12 7.5-5.2 1.3L10.3 18z" fill="none" /><rect x="15.5" y="15.5" width="4" height="4" rx="0.6" /></>,
   toolPencil: <><path d="M4 20c2.5-1 3.5-3 6-3s3 2 5.5 2 3-1 4.5-2" /><path d="M8 13.5L16.5 5l2.5 2.5L10.5 16H8z" /></>,
   toolShape: <><rect x="3.5" y="10" width="9.5" height="9.5" rx="2" /><circle cx="15.5" cy="8.5" r="5" /></>,
   toolPen: <><path d="M12 3l6 8-6 10-6-10z" /><circle cx="12" cy="12.5" r="1.6" /><path d="M12 3v7.9" /></>,

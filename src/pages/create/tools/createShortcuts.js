@@ -14,9 +14,10 @@
 //   selectAll, zoomStep(dir), fitZoom, nudge(dx, dy), deselect, remove,
 //   showShortcuts (the ? list), finishPen (ends the Pen's line)
 
-// V select, H hand, B pencil, P pen, R rectangle, O ellipse, L line, T text
-// (rect and ellipse are the Shape tool with that kind)
-export const TOOL_KEYS = { v: "select", h: "hand", b: "pencil", p: "pen", r: "rect", o: "ellipse", l: "line", t: "text" };
+// V select, A direct selection (a path's points), H hand, B pencil, P pen,
+// R rectangle, O ellipse, L line, T text (rect and ellipse are the Shape
+// tool with that kind)
+export const TOOL_KEYS = { v: "select", a: "direct", h: "hand", b: "pencil", p: "pen", r: "rect", o: "ellipse", l: "line", t: "text" };
 
 export function handleShortcut(e, k) {
   const tag = e.target.tagName;

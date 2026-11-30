@@ -7,6 +7,7 @@ import Icon from "../shared/CreateIcons";
 const GROUPS = [
   ["Tools", [
     ["Select", ["V"]],
+    ["Direct selection (edit points)", ["A"], ["double-click", "a path"]],
     ["Hand (move around)", ["H"], ["Space", "drag"]],
     ["Pencil", ["B"]],
     ["Pen", ["P"]],
