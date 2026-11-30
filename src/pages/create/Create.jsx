@@ -3716,8 +3716,16 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
           {/* STAGE + BOTTOM BAR */}
           <div className="create-center" inert={aiBusy}>
+            {/* the Pen and Direct Selection say how they work while they're on */}
+            {(tool === "pen" || tool === "direct") && !cropping && (
+              <div className="ct-next ct-hint" role="status">
+                {tool === "pen"
+                  ? "Click to add points · drag for a curve · click the first point to close · Enter to finish"
+                  : "Drag a point to move it · drag a handle to bend · Esc when done"}
+              </div>
+            )}
             {/* a logo from the Logo Maker: what usually comes next, one click away */}
-            {fromLogoMaker && !nextHidden && !cropping && (
+            {fromLogoMaker && !nextHidden && !cropping && tool !== "pen" && tool !== "direct" && (
               <div className="ct-next" role="note">
                 <span>Next for your logo:</span>
                 <button type="button" onClick={() => showMockups(true)}>

@@ -2788,3 +2788,5 @@
   cursor: pointer;
 }
 .pp-outline-color input:disabled { opacity: 0.35; cursor: default; }
+/* the Pen's and Direct Selection's how-to, in the same pill as the logo's next steps */
+.ct-next.ct-hint { padding: 8px 16px; color: #c6cad0; pointer-events: none; }
