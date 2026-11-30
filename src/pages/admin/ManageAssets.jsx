@@ -299,12 +299,11 @@ export function ManageAssetRows({ type = "vector", refreshKey, batchId = null, e
           <option value="keep">Kept</option>
           {type === "vector" && <option value="element">To Elements</option>}
         </select>
-        {!batchId && !embedded && (
-          <button type="button" className="ad-review-open" onClick={() => setReviewing(true)}
-                  title="Go through these one by one: K keep, E to Elements, H hide">
-            Review
-          </button>
-        )}
+        {/* in All files and inside each batch: the filtered list, one by one */}
+        <button type="button" className="ad-review-open" onClick={() => setReviewing(true)}
+                title="Go through these one by one: K keep, E to Elements, H hide">
+          Review
+        </button>
         <select value={filters.sort} onChange={setFilter("sort")} aria-label="Sort">
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
