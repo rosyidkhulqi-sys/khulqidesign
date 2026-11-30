@@ -42,12 +42,7 @@ function renderPill(ctx, left, top, _style, object) {
   ctx.restore();
 }
 
-// the rotate handle: a white dot like the corners', a little larger for the
-// turning arrow in it (the same arrow as the rotate pointer and the icon set)
-const ROTATE_ARROW = typeof Path2D === "function"
-  ? [new Path2D("M19 12a7 7 0 1 1-2.05-4.95"), new Path2D("M19.5 3.5v4.5H15")]
-  : [];
-const ROTATE_DOT = 8; // radius: 16 px across
+// the rotate handle: a white dot with a small turning arrow in it
 function renderRotate(ctx, left, top) {
   ctx.save();
   ctx.translate(left, top);
@@ -55,21 +50,22 @@ function renderRotate(ctx, left, top) {
   ctx.shadowBlur = 3;
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
-  ctx.arc(0, 0, ROTATE_DOT, 0, Math.PI * 2);
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowColor = "transparent";
   ctx.strokeStyle = "rgba(15, 17, 20, 0.28)";
   ctx.lineWidth = 1;
   ctx.stroke();
-  // the 24-unit arrow drawn 10 px wide, centered
-  const k = 10 / 24;
-  ctx.scale(k, k);
-  ctx.translate(-12, -12);
   ctx.strokeStyle = "#1d1f23";
-  ctx.lineWidth = 1.2 / k;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ROTATE_ARROW.forEach((path) => ctx.stroke(path));
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 4, Math.PI * 0.15, Math.PI * 1.65);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(4.2, -3.6);
+  ctx.lineTo(4.4, 0.6);
+  ctx.lineTo(0.6, -1);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -119,10 +115,7 @@ function restyle(controls) {
       control.cursorStyle = ROTATE_CURSOR;
       control.withConnection = false;
       control.y = 0.5;
-      control.offsetY = 24;
-      // its hit area matches the dot
-      control.sizeX = ROTATE_DOT * 2 + 4;
-      control.sizeY = ROTATE_DOT * 2 + 4;
+      control.offsetY = 30;
     }
   }
   // a line has no corners to turn it by; everything with a rotate handle does
