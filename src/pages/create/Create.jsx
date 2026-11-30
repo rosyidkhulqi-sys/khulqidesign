@@ -4253,9 +4253,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
               >
                 Create
               </button>
-            </div>
-
-            <div className="cn-footer">
+              {/* one row: the custom size on the left, the ways out on the right */}
+              <span className="cn-spacer" />
               <button className="ct-btn" onClick={() => { setShowNew(false); openTab("templates"); }}>
                 Start from a template
               </button>

@@ -1514,8 +1514,10 @@
   background: var(--surface-2);
   color: white;
 }
-.cn-custom .ct-btn { margin-left: auto; }
+.cn-custom .ct-btn.primary { margin-left: 4px; }
+.cn-spacer { flex: 1 1 12px; }
 
+/* the Resize dialog's buttons */
 .cn-footer {
   display: flex;
   justify-content: flex-end;
