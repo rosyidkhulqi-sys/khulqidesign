@@ -53,6 +53,7 @@ import { GUIDE_BOARD, buildGuidePages } from "./brand/brandPages";
 import { pageImage } from "./mockup/pageImage";
 import { drawPlaced, shrunk } from "./mockup/renderPlaced";
 import ShortcutsDialog from "./tools/ShortcutsDialog";
+import { penDown, penFinish, penMove, penUp } from "./tools/penTool";
 import { rescaled } from "./export/cleanTargets";
 import { openLogoMaker, readLogoSession } from "../ai/logoSession";
 import useStagePan from "./tools/useStagePan";
@@ -464,6 +465,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   const toolRef = useRef("select");
   // a shape or line being dragged out: { obj, x, y, kind }
   const drawing = useRef(null);
+  // the Pen's path while it's being drawn (tools/penTool.js)
+  const penRef = useRef(null);
   // the Hand on the tool strip: the hand stays on without Space
   const [handLock, setHandLock] = useState(false);
   const handLockRef = useRef(false);
@@ -2961,10 +2964,29 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
   /* ---------- canvas tools: pencil, shape, line, text ---------- */
 
+  // the Pen's path in progress ends: put on the page (closed or open), then
+  // Select, as after drawing a shape
+  const finishPen = (closed = false) => {
+    const c = fc.current;
+    const pen = penRef.current;
+    if (!c || !pen) return;
+    penRef.current = null;
+    const path = penFinish(c, pen, closed, unit());
+    if (!path) return;
+    path.setCoords();
+    c.add(path);
+    c.setActiveObject(path);
+    c.requestRenderAll();
+    setActive(path);
+    commit();
+  };
+
   const pickTool = (pick) => {
     const c = fc.current;
     if (!c) return;
     stopTextEditing();
+    // leaving the Pen keeps what was drawn
+    if (penRef.current) finishPen(false);
     // a shape kind (rect, ellipse, polygon) is the Shape tool drawing that kind
     let next = pick;
     if (SHAPE_KINDS.includes(pick)) {
@@ -2984,6 +3006,15 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     if (!isDrawTool(kind)) return;
     const c = fc.current;
     const p = c.getScenePoint(opt.e);
+    if (kind === "pen") {
+      const { pen, done } = penDown(c, penRef.current, p, opt.e.shiftKey);
+      penRef.current = pen;
+      if (done) {
+        finishPen(done === "closed");
+        pickTool("select");
+      }
+      return;
+    }
     if (kind === "text") {
       addText(textPresets[2], p).then(() => {
         const box = c.getActiveObject();
@@ -2999,11 +3030,19 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   });
 
   const onToolMove = useEffectEvent((opt) => {
+    if (penRef.current && toolRef.current === "pen") {
+      penMove(fc.current, penRef.current, fc.current.getScenePoint(opt.e), opt.e.shiftKey);
+      return;
+    }
     if (!drawing.current) return;
     dragDraw(fc.current, drawing.current, fc.current.getScenePoint(opt.e), opt.e.shiftKey);
   });
 
   const onToolUp = useEffectEvent(() => {
+    if (penRef.current && toolRef.current === "pen") {
+      penUp(fc.current, penRef.current);
+      return;
+    }
     const d = drawing.current;
     if (!d) return;
     drawing.current = null;
@@ -3033,6 +3072,10 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       hasClipboard: Boolean(clipboard.current),
       render, arrange, undo, redo, duplicate, copy, cut, paste, selectAll, zoomStep, nudge, remove,
       showShortcuts: () => setShowKeys(true),
+      finishPen: () => {
+        finishPen(false);
+        pickTool("select");
+      },
       fitZoom: () => setZoomMode("fit"),
       deselect: () => {
         fc.current.discardActiveObject();
@@ -3673,6 +3716,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
                   ["hand", "hand", "Hand: drag to move around", "H, or hold Space"],
                   null,
                   ["pencil", "toolPencil", "Pencil: draw freely", "B"],
+                  ["pen", "toolPen", "Pen: click for corners, drag for curves; click the first point to close, Enter to end", "P"],
                   ["shape", SHAPE_ICONS[shapeKind], "Shape: drag to draw, Shift for a square", "R, O"],
                   ["line", "toolLine", "Line: drag to draw, Shift for 45°", "L"],
                   ["text", "toolText", "Text: click to type", "T"],

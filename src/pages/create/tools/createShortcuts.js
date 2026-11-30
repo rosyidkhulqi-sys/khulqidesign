@@ -12,11 +12,11 @@
 //   hasClipboard  Create's own copy exists (else the browser pastes)
 //   render, arrange(how), undo, redo, duplicate, copy, cut, paste,
 //   selectAll, zoomStep(dir), fitZoom, nudge(dx, dy), deselect, remove,
-//   showShortcuts (the ? list)
+//   showShortcuts (the ? list), finishPen (ends the Pen's line)
 
-// V select, H hand, B pencil, R rectangle, O ellipse, L line, T text
+// V select, H hand, B pencil, P pen, R rectangle, O ellipse, L line, T text
 // (rect and ellipse are the Shape tool with that kind)
-export const TOOL_KEYS = { v: "select", h: "hand", b: "pencil", r: "rect", o: "ellipse", l: "line", t: "text" };
+export const TOOL_KEYS = { v: "select", h: "hand", b: "pencil", p: "pen", r: "rect", o: "ellipse", l: "line", t: "text" };
 
 export function handleShortcut(e, k) {
   const tag = e.target.tagName;
@@ -33,6 +33,12 @@ export function handleShortcut(e, k) {
   if (k.cropping) {
     if (e.key === "Enter") k.finishCrop(true);
     if (e.key === "Escape") k.finishCrop(false);
+    return;
+  }
+  // the Pen: Enter (or Escape) ends the line being drawn
+  if (k.tool === "pen" && (e.key === "Enter" || e.key === "Escape")) {
+    e.preventDefault();
+    k.finishPen?.();
     return;
   }
   // ? lists every shortcut

@@ -21,7 +21,7 @@ function shapeIn(shape, left, top, w, h, style) {
 }
 
 // the tools that draw on a press instead of picking up what's under it
-export const isDrawTool = (tool) => tool === "shape" || tool === "line" || tool === "text";
+export const isDrawTool = (tool) => tool === "shape" || tool === "line" || tool === "text" || tool === "pen";
 
 // sets the canvas up for a tool: the pencil draws freely, the drawing tools
 // get a crosshair and no selection box, Select picks things as usual
