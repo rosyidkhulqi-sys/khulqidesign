@@ -160,3 +160,18 @@ export function penFinish(c, pen, closed, unit) {
     ? { fill: "#000000", strokeWidth: 0 }
     : { fill: null, stroke: "#000000", strokeWidth: Math.max(2, unit * 0.004), strokeLineCap: "round", strokeLineJoin: "round", strokeUniform: true });
 }
+
+/** ⌘Z while drawing: the last point goes; returns how many are left. */
+export function penBack(c, pen) {
+  pen.anchors.pop();
+  pen.dragging = false;
+  pen.closing = false;
+  pen.nearStart = false;
+  if (pen.anchors.length) drawPreview(c, pen);
+  else {
+    pen.preview.forEach((o) => c.remove(o));
+    pen.preview = [];
+    c.requestRenderAll();
+  }
+  return pen.anchors.length;
+}

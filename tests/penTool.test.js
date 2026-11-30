@@ -1,7 +1,7 @@
 // The Pen tool: corners, curves, closing and ending, without a browser.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { penDown, penFinish, penMove, penPathData, penUp } from "../src/pages/create/tools/penTool.js";
+import { penBack, penDown, penFinish, penMove, penPathData, penUp } from "../src/pages/create/tools/penTool.js";
 
 // a canvas at zoom 1 that only counts what's on it
 function canvas() {
@@ -110,4 +110,16 @@ test("the preview is never saved with the design", () => {
   penMove(c, pen, { x: 90, y: 10 }, false);
   assert.ok(c.objects.size > 0);
   for (const o of c.objects) assert.equal(o.excludeFromExport, true);
+});
+
+test("⌘Z takes the last point back, and the preview goes with the last one", () => {
+  const c = canvas();
+  let { pen } = click(c, null, 0, 0);
+  ({ pen } = click(c, pen, 100, 0));
+  ({ pen } = click(c, pen, 100, 100));
+  assert.equal(penBack(c, pen), 2);
+  assert.deepEqual(pen.anchors.map((a) => [a.x, a.y]), [[0, 0], [100, 0]]);
+  assert.equal(penBack(c, pen), 1);
+  assert.equal(penBack(c, pen), 0);
+  assert.equal(c.objects.size, 0);
 });

@@ -162,3 +162,12 @@ test("⌘ + − 0 zoom the page, not the browser", () => {
   handleShortcut(key("0", { metaKey: true }), k);
   assert.deepEqual(k.calls, [["zoomStep", 1], ["zoomStep", -1], ["fitZoom"]]);
 });
+
+test("with the Pen drawing, ⌘Z takes a point back instead of undoing the design", () => {
+  const k = editor({ tool: "pen", penUndo: () => true });
+  handleShortcut(key("z", { metaKey: true }), k);
+  assert.deepEqual(k.calls, []);
+  const idle = editor({ tool: "pen", penUndo: () => false });
+  handleShortcut(key("z", { metaKey: true }), idle);
+  assert.deepEqual(idle.calls, [["undo"]], "no line in progress: the usual undo");
+});

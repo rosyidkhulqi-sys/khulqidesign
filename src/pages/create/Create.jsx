@@ -53,7 +53,8 @@ import { GUIDE_BOARD, buildGuidePages } from "./brand/brandPages";
 import { pageImage } from "./mockup/pageImage";
 import { drawPlaced, shrunk } from "./mockup/renderPlaced";
 import ShortcutsDialog from "./tools/ShortcutsDialog";
-import { penDown, penFinish, penMove, penUp } from "./tools/penTool";
+import { penBack, penDown, penFinish, penMove, penUp } from "./tools/penTool";
+import { TOOL_CURSORS } from "./tools/toolCursors";
 import { editPoints, hasPoints, pointsChanged, stopPoints } from "./tools/directSelect";
 import { rescaled } from "./export/cleanTargets";
 import { openLogoMaker, readLogoSession } from "../ai/logoSession";
@@ -2171,10 +2172,37 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   // touches, as in Canva. { x0, y0, x1, y1 } in screen pixels while dragging.
   const [marquee, setMarquee] = useState(null);
 
+  // a screen point on the page's own coordinates, inside or outside the page
+  const screenToPage = (x, y) => {
+    const c = fc.current;
+    const r = c.lowerCanvasEl.getBoundingClientRect();
+    const css = r.width / c.getWidth();
+    const v = c.viewportTransform;
+    return { x: ((x - r.left) / css - v[4]) / v[0], y: ((y - r.top) / css - v[5]) / v[3] };
+  };
+  // the Pen over the gray around the page: the next segment follows it
+  const penHover = (e) => {
+    if (toolRef.current !== "pen" || !penRef.current || !fc.current || e.target.closest(".create-artboard")) return;
+    penDrag(screenToPage(e.clientX, e.clientY), e.shiftKey);
+  };
+
   const startMarquee = (e) => {
     if (e.button !== 0 || e.target.closest(".create-artboard, button, input, .ct-pagebar, .ct-float")) return;
     const c = fc.current;
     if (!c || cropping || adjusting) return;
+    // the Pen: a point outside the page, dragged for a curve like inside it
+    if (toolRef.current === "pen") {
+      penPress(screenToPage(e.clientX, e.clientY), e.shiftKey);
+      const drag = (ev) => penDrag(screenToPage(ev.clientX, ev.clientY), ev.shiftKey);
+      const letGo = () => {
+        window.removeEventListener("pointermove", drag);
+        window.removeEventListener("pointerup", letGo);
+        penRelease();
+      };
+      window.addEventListener("pointermove", drag);
+      window.addEventListener("pointerup", letGo);
+      return;
+    }
     const from = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
     let box = from;
     const move = (ev) => {
@@ -2187,10 +2215,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       setMarquee(null);
       if (Math.abs(box.x1 - box.x0) + Math.abs(box.y1 - box.y0) <= 4) return;
       // the box in page coordinates
-      const r = c.lowerCanvasEl.getBoundingClientRect();
-      const css = r.width / c.getWidth();
-      const v = c.viewportTransform;
-      const toPage = (x, y) => ({ x: ((x - r.left) / css - v[4]) / v[0], y: ((y - r.top) / css - v[5]) / v[3] });
+      const toPage = screenToPage;
       const a = toPage(Math.min(box.x0, box.x1), Math.min(box.y0, box.y1));
       const b = toPage(Math.max(box.x0, box.x1), Math.max(box.y0, box.y1));
       const hit = c.getObjects().filter((o) => {
@@ -2902,6 +2927,35 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     commit();
   };
 
+  // the Pen's press, drag and release at a page point: from the canvas, or
+  // from the gray around the page (a shape may run past the page's edge,
+  // as ground or a wave does, and is cut at the edge as everything is)
+  const penPress = (p, shift) => {
+    const { pen, done } = penDown(fc.current, penRef.current, p, shift);
+    penRef.current = pen;
+    if (done) {
+      finishPen(done === "closed");
+      pickTool("select");
+    }
+  };
+  const penDrag = (p, shift) => {
+    if (penRef.current) penMove(fc.current, penRef.current, p, shift);
+  };
+  const penRelease = () => {
+    if (penRef.current && penUp(fc.current, penRef.current) === "closed") {
+      finishPen(true);
+      pickTool("select");
+    }
+  };
+  // ⌘Z while drawing takes the last point back, as Illustrator's Pen does;
+  // false when there's no line in progress (the usual undo then runs)
+  const penUndo = () => {
+    const c = fc.current;
+    if (!c || !penRef.current) return false;
+    if (!penBack(c, penRef.current)) penRef.current = null;
+    return true;
+  };
+
   const pickTool = (pick) => {
     const c = fc.current;
     if (!c) return;
@@ -3040,12 +3094,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     const c = fc.current;
     const p = c.getScenePoint(opt.e);
     if (kind === "pen") {
-      const { pen, done } = penDown(c, penRef.current, p, opt.e.shiftKey);
-      penRef.current = pen;
-      if (done) {
-        finishPen(done === "closed");
-        pickTool("select");
-      }
+      penPress(p, opt.e.shiftKey);
       return;
     }
     if (kind === "text") {
@@ -3064,7 +3113,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
   const onToolMove = useEffectEvent((opt) => {
     if (penRef.current && toolRef.current === "pen") {
-      penMove(fc.current, penRef.current, fc.current.getScenePoint(opt.e), opt.e.shiftKey);
+      penDrag(fc.current.getScenePoint(opt.e), opt.e.shiftKey);
       return;
     }
     if (!drawing.current) return;
@@ -3073,11 +3122,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
   const onToolUp = useEffectEvent(() => {
     if (penRef.current && toolRef.current === "pen") {
-      // let go on the first point: the shape closes
-      if (penUp(fc.current, penRef.current) === "closed") {
-        finishPen(true);
-        pickTool("select");
-      }
+      penRelease();
       return;
     }
     const d = drawing.current;
@@ -3109,6 +3154,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       hasClipboard: Boolean(clipboard.current),
       render, arrange, undo, redo, duplicate, copy, cut, paste, selectAll, zoomStep, nudge, remove,
       showShortcuts: () => setShowKeys(true),
+      penUndo,
       finishPen: () => {
         finishPen(false);
         pickTool("select");
@@ -3819,6 +3865,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
               onDrop(e);
             }}
             onPointerDown={startMarquee}
+            onPointerMove={penHover}
+            style={tool === "pen" ? { cursor: TOOL_CURSORS.pen } : undefined}
           >
             {marquee && (
               <div

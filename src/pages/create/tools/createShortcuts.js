@@ -12,7 +12,7 @@
 //   hasClipboard  Create's own copy exists (else the browser pastes)
 //   render, arrange(how), undo, redo, duplicate, copy, cut, paste,
 //   selectAll, zoomStep(dir), fitZoom, nudge(dx, dy), deselect, remove,
-//   showShortcuts (the ? list), finishPen (ends the Pen's line)
+//   showShortcuts (the ? list), finishPen (ends the Pen's line), penUndo (its last point back)
 
 // V select, A direct selection (a path's points), H hand, B pencil, P pen,
 // R rectangle, O ellipse, L line, T text (rect and ellipse are the Shape
@@ -34,6 +34,11 @@ export function handleShortcut(e, k) {
   if (k.cropping) {
     if (e.key === "Enter") k.finishCrop(true);
     if (e.key === "Escape") k.finishCrop(false);
+    return;
+  }
+  // the Pen: ⌘Z takes the last point back while a line is being drawn
+  if (k.tool === "pen" && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z" && k.penUndo?.()) {
+    e.preventDefault();
     return;
   }
   // the Pen: Enter (or Escape) ends the line being drawn
