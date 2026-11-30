@@ -70,6 +70,8 @@ function ElementUpload({ onPublished }) {
   const [batch, setBatch] = useState("");
   const [batchError, setBatchError] = useState(null);
   const [dragging, setDragging] = useState(false);
+  // the license every file in this upload starts with, and changes to at once
+  const [allLicense, setAllLicense] = useState("free");
   const input = useRef(null);
 
   const update = (base, patch) => setItems((list) => list.map((it) => (it.base === base ? { ...it, ...patch } : it)));
@@ -86,7 +88,7 @@ function ElementUpload({ onPublished }) {
         format: "",
         kind: "element",
         category: "",
-        license: "free",
+        license: allLicense,
         description: "",
         keywords: [],
         status: "reading",
@@ -150,6 +152,23 @@ function ElementUpload({ onPublished }) {
     <>
       <DoneNote finished={finished} noun={["file", "files"]} onClose={() => setFinished(null)} />
       <BatchField type="element" value={batch} onChange={setBatch} disabled={publishing} />
+      {/* one switch for the whole upload, as on Photos and Mockups; each file
+          can still differ below */}
+      <div className="ad-upload-defaults">
+        <span>For this upload</span>
+        <div className="ad-seg" role="radiogroup" aria-label="License for this upload">
+          {[["free", "Free"], ["premium", "Premium"]].map(([value, label]) => (
+            <button key={value} type="button" role="radio" aria-checked={allLicense === value} disabled={publishing}
+                    className={allLicense === value ? "active" : ""}
+                    onClick={() => {
+                      setAllLicense(value);
+                      setItems((list) => list.map((it) => (it.status === "done" ? it : { ...it, license: value })));
+                    }}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       {batchError && <p className="ad-error">{batchError}</p>}
       <div
         className={`ad-drop ${dragging ? "is-over" : ""}`}
