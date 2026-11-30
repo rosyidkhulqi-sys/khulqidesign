@@ -12,6 +12,7 @@ import {
 } from "./elementPublish";
 import { makeImages, parseKeywords } from "./vectorUpload";
 import { uploadToR2 } from "../../lib/r2";
+import { rebuildKitBase } from "./mockupKitUpload";
 import { normalizeVectorCategory, vectorCategoryLabel } from "../../data/vectorCategories";
 import { stockCategoryLabel } from "../../data/stockCategories";
 import NumberInput from "../../components/NumberInput";
@@ -25,7 +26,7 @@ const hasWatermark = (type, license) => ["vector", "logo", "footage", "photo", "
 
 // types whose preview is drawn from one JPG or PNG, so the admin can rebuild
 // it here from that file when the license changes
-const REBUILDS = ["photo", "vector"];
+const REBUILDS = ["photo", "vector", "mockup"];
 
 // a new preview, with or without the watermark, drawn from the original the
 // admin picks. It goes to a new key next to the old one, so the CDN and
@@ -69,6 +70,8 @@ function EditAsset({ row, type, onSaved, onCancel }) {
   const [error, setError] = useState(null);
   // the original JPG or PNG, picked to rebuild the preview for a new license
   const [original, setOriginal] = useState(null);
+  // a mockup with a Create kit: its clean scene PNG, for the kit's scene
+  const [scene, setScene] = useState(null);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const isLogo = type === "logo";
@@ -79,6 +82,7 @@ function EditAsset({ row, type, onSaved, onCancel }) {
   const watermarkNext = hasWatermark(type, form.license === "editorial" ? "premium" : form.license);
   const watermarkDiffers = hasWatermark(type, row.license) !== watermarkNext;
   const canRebuild = watermarkDiffers && REBUILDS.includes(type) && Boolean(row.preview_key);
+  const kitToo = canRebuild && type === "mockup" && Boolean(row.has_kit);
 
   const save = async (e) => {
     e.preventDefault();
@@ -110,12 +114,17 @@ function EditAsset({ row, type, onSaved, onCancel }) {
       setError("Pick the original file first, so the preview matches the new license.");
       return;
     }
+    if (kitToo && !scene) {
+      setError("Pick the clean scene PNG too, so the mockup in Create matches the new license.");
+      return;
+    }
 
     setSaving(true);
     setError(null);
     if (canRebuild) {
       try {
         changes.preview_key = await rebuildPreview(row, original, watermarkNext);
+        if (kitToo) await rebuildKitBase(row.code, scene, watermarkNext);
       } catch (err) {
         setSaving(false);
         setError(err.message);
@@ -212,13 +221,21 @@ function EditAsset({ row, type, onSaved, onCancel }) {
         <div className="ad-edit-note ad-rebuild">
           <span>
             {watermarkNext ? "Premium previews carry a watermark." : "Free previews have no watermark."}{" "}
-            Pick the original {type === "vector" ? "JPG" : "JPG or PNG"} ({row.source_name ?? "the uploaded file"}) and Save rebuilds the preview.
+            {type === "mockup"
+              ? <>Pick the preview JPG ({row.source_name ?? "the uploaded file"}){kitToo ? " and its clean scene PNG" : ""}, and Save rebuilds the preview{kitToo ? " and the mockup in Create" : ""}.</>
+              : <>Pick the original {type === "vector" ? "JPG" : "JPG or PNG"} ({row.source_name ?? "the uploaded file"}) and Save rebuilds the preview.</>}
           </span>
           <label className="ad-rebuild-pick">
-            {original ? original.name : "Choose original"}
-            <input type="file" accept={type === "vector" ? ".jpg,.jpeg" : ".jpg,.jpeg,.png"} hidden
+            {original ? original.name : type === "mockup" ? "Choose JPG" : "Choose original"}
+            <input type="file" accept={type === "photo" ? ".jpg,.jpeg,.png" : ".jpg,.jpeg"} hidden
                    onChange={(e) => setOriginal(e.target.files?.[0] ?? null)} />
           </label>
+          {kitToo && (
+            <label className="ad-rebuild-pick">
+              {scene ? scene.name : "Choose PNG"}
+              <input type="file" accept=".png" hidden onChange={(e) => setScene(e.target.files?.[0] ?? null)} />
+            </label>
+          )}
         </div>
       ) : watermarkDiffers && (
         <p className="ad-edit-note">
