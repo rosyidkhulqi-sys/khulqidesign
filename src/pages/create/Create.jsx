@@ -44,7 +44,7 @@ import DockSections from "./props/DockSections";
 import { MOD } from "./shared/platform";
 import { handleShortcut } from "./tools/createShortcuts";
 import useCloudSync from "./projects/useCloudSync";
-import { beginDraw, dragDraw, endDraw, isDrawTool, setCanvasTool } from "./tools/createDrawTools";
+import { beginDraw, dragDraw, endDraw, isDrawTool, setCanvasTool, SHAPE_KINDS } from "./tools/createDrawTools";
 import MockupStudio from "./mockup/MockupStudio";
 import MockupSection from "./props/MockupSection";
 import GuideSection from "./props/GuideSection";
@@ -52,6 +52,7 @@ import { brandSource } from "./brand/brandSource";
 import { GUIDE_BOARD, buildGuidePages } from "./brand/brandPages";
 import { pageImage } from "./mockup/pageImage";
 import { drawPlaced, shrunk } from "./mockup/renderPlaced";
+import ShortcutsDialog from "./tools/ShortcutsDialog";
 import { rescaled } from "./export/cleanTargets";
 import { openLogoMaker, readLogoSession } from "../ai/logoSession";
 import useStagePan from "./tools/useStagePan";
@@ -143,6 +144,10 @@ const exportFormats = [
 const isLocked = (obj) => Boolean(obj?.lockMovementX);
 // saved with a design, so a locked element stays locked after undo or reload
 // saved with each object: its locks, and a basic shape's sides and corner
+// the Shape tool's kinds as shown in the tool strip
+const SHAPE_ICONS = { rect: "shapeRect", ellipse: "shapeEllipse", polygon: "shapePolygon" };
+const SHAPE_NAMES = { rect: "Rectangle", ellipse: "Ellipse", polygon: "Polygon" };
+
 const LOCK_PROPS = ["lockMovementX", "lockMovementY", "lockScalingX", "lockScalingY", "lockRotation", "hasControls", "kdShape", "kdFrame", "kdPremium", "kdQr", "kdTable", "kdRole", "kdAnim", "kdStock", "kdCover", "kdAdjust", "kdMockup"];
 
 // Premium items in a saved page (inside groups too), and the page without them
@@ -356,6 +361,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   // signed in, designs are kept in the account too (useCloudSync.js)
   const sync = useCloudSync(user);
   const [showNew, setShowNew] = useState(() => !draft && !opening.any);
+  // the keyboard shortcuts list (?)
+  const [showKeys, setShowKeys] = useState(false);
   const [custom, setCustom] = useState({ w: 1080, h: 1080 });
   // the Resize window: the size picked in it ({ w, h, label }), and whether
   // the pages are being redone
@@ -449,6 +456,9 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   // the canvas tool strip: select, pencil, shape, line or text (the Hand is
   // its own switch below, so Space can borrow it from any tool)
   const [tool, setTool] = useState("select");
+  // what the Shape tool draws: rect, ellipse or polygon
+  const [shapeKind, setShapeKind] = useState("rect");
+  const shapeKindRef = useRef("rect");
   const toolRef = useRef("select");
   // a shape or line being dragged out: { obj, x, y, kind }
   const drawing = useRef(null);
@@ -2949,10 +2959,17 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
   /* ---------- canvas tools: pencil, shape, line, text ---------- */
 
-  const pickTool = (next) => {
+  const pickTool = (pick) => {
     const c = fc.current;
     if (!c) return;
     stopTextEditing();
+    // a shape kind (rect, ellipse, polygon) is the Shape tool drawing that kind
+    let next = pick;
+    if (SHAPE_KINDS.includes(pick)) {
+      shapeKindRef.current = pick;
+      setShapeKind(pick);
+      next = "shape";
+    }
     toggleHand(next === "hand");
     const kept = next === "hand" ? "select" : next;
     toolRef.current = kept;
@@ -2976,7 +2993,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       pickTool("select");
       return;
     }
-    drawing.current = beginDraw(c, kind, p, unit());
+    drawing.current = beginDraw(c, kind, p, unit(), shapeKindRef.current);
   });
 
   const onToolMove = useEffectEvent((opt) => {
@@ -2989,7 +3006,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     if (!d) return;
     drawing.current = null;
     const c = fc.current;
-    const obj = endDraw(d, unit());
+    const obj = endDraw(c, d, unit());
     pickTool("select");
     c.setActiveObject(obj);
     c.requestRenderAll();
@@ -3013,6 +3030,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       endFrameAdjust,
       hasClipboard: Boolean(clipboard.current),
       render, arrange, undo, redo, duplicate, copy, cut, paste, selectAll, zoomStep, nudge, remove,
+      showShortcuts: () => setShowKeys(true),
       fitZoom: () => setZoomMode("fit"),
       deselect: () => {
         fc.current.discardActiveObject();
@@ -3637,21 +3655,34 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
                   ["hand", "hand", "Hand: drag to move around", "H, or hold Space"],
                   null,
                   ["pencil", "toolPencil", "Pencil: draw freely", "B"],
-                  ["shape", "toolShape", "Shape: drag to draw, Shift for a square", "R"],
+                  ["shape", SHAPE_ICONS[shapeKind], "Shape: drag to draw, Shift for a square", "R, O"],
                   ["line", "toolLine", "Line: drag to draw, Shift for 45°", "L"],
                   ["text", "toolText", "Text: click to type", "T"],
                 ].map((item, i) => item ? (
-                  <button
-                    key={item[0]}
-                    type="button"
-                    className={(handLock ? "hand" : tool) === item[0] ? "active" : ""}
-                    aria-pressed={(handLock ? "hand" : tool) === item[0]}
-                    aria-label={item[2]}
-                    title={`${item[2]} (${item[3]})`}
-                    onClick={() => pickTool(item[0])}
-                  >
-                    <Icon name={item[1]} size={18} />
-                  </button>
+                  <span key={item[0]} className="create-tool">
+                    <button
+                      type="button"
+                      className={(handLock ? "hand" : tool) === item[0] ? "active" : ""}
+                      aria-pressed={(handLock ? "hand" : tool) === item[0]}
+                      aria-label={item[2]}
+                      title={`${item[2]} (${item[3]})`}
+                      onClick={() => pickTool(item[0])}
+                    >
+                      <Icon name={item[1]} size={18} />
+                    </button>
+                    {/* the Shape tool's kinds, beside it while it's on (as Figma's shape menu) */}
+                    {item[0] === "shape" && tool === "shape" && (
+                      <span className="create-tool-kinds" role="group" aria-label="Shape">
+                        {SHAPE_KINDS.map((k) => (
+                          <button key={k} type="button" className={shapeKind === k ? "active" : ""} aria-pressed={shapeKind === k}
+                                  title={`${SHAPE_NAMES[k]}${k === "rect" ? " (R)" : k === "ellipse" ? " (O)" : ""}`} aria-label={SHAPE_NAMES[k]}
+                                  onClick={() => pickTool(k)}>
+                            <Icon name={SHAPE_ICONS[k]} size={16} />
+                          </button>
+                        ))}
+                      </span>
+                    )}
+                  </span>
                 ) : <span key={`sep-${i}`} className="create-tools-sep" aria-hidden="true" />)}
               </div>
             )}
@@ -4183,6 +4214,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
         </div>
       )}
 
+      {showKeys && <ShortcutsDialog onClose={() => setShowKeys(false)} />}
       {/* NEW DESIGN */}
       {showTutorial && <TutorialModal tutorial={tutorials.create} onClose={() => setShowTutorial(false)} />}
 

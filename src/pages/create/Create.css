@@ -2698,3 +2698,39 @@
 /* Elements → Mockups: the Pro PSD box carries the Premium crown in its corner */
 .cp-upload { position: relative; }
 .cp-upload .cp-crown { top: 50%; right: 10px; transform: translateY(-50%); }
+
+/* Keyboard shortcuts (?) */
+.cs-shortcuts { max-width: 760px; }
+.cs-shortcut-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; }
+.cs-shortcut-groups section { display: flex; flex-direction: column; gap: 6px; }
+.cs-shortcut { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #d8dadd; font-size: 13px; }
+.cs-keys { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.cs-keys small { color: #6f7378; font-size: 11px; }
+.cs-shortcut kbd {
+  min-width: 22px;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--white);
+  font: 12px/1.4 inherit;
+  text-align: center;
+}
+@media (max-width: 640px) { .cs-shortcut-groups { grid-template-columns: 1fr; } }
+
+/* a tool in the strip, and the Shape tool's kinds flying out beside it */
+.create-tool { position: relative; display: flex; }
+.create-tool-kinds {
+  position: absolute;
+  top: -5px;
+  left: calc(100% + 10px);
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+/* the picked kind is plain white: the red dot stays the tool strip's */
+.create-tool-kinds button.active::after { display: none; }

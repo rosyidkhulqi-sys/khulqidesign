@@ -11,10 +11,12 @@
 //   frameAdjusting; endFrameAdjust()
 //   hasClipboard  Create's own copy exists (else the browser pastes)
 //   render, arrange(how), undo, redo, duplicate, copy, cut, paste,
-//   selectAll, zoomStep(dir), fitZoom, nudge(dx, dy), deselect, remove
+//   selectAll, zoomStep(dir), fitZoom, nudge(dx, dy), deselect, remove,
+//   showShortcuts (the ? list)
 
-// V select, H hand, B pencil, R shape, L line, T text
-export const TOOL_KEYS = { v: "select", h: "hand", b: "pencil", r: "shape", l: "line", t: "text" };
+// V select, H hand, B pencil, R rectangle, O ellipse, L line, T text
+// (rect and ellipse are the Shape tool with that kind)
+export const TOOL_KEYS = { v: "select", h: "hand", b: "pencil", r: "rect", o: "ellipse", l: "line", t: "text" };
 
 export function handleShortcut(e, k) {
   const tag = e.target.tagName;
@@ -31,6 +33,12 @@ export function handleShortcut(e, k) {
   if (k.cropping) {
     if (e.key === "Enter") k.finishCrop(true);
     if (e.key === "Escape") k.finishCrop(false);
+    return;
+  }
+  // ? lists every shortcut
+  if (e.key === "?" && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    k.showShortcuts?.();
     return;
   }
   // Shift+H / Shift+V flip the selection, as in Figma

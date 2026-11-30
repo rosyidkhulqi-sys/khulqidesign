@@ -2,7 +2,23 @@
 // how the canvas behaves for each tool, and dragging out a shape or a line
 // (Shift for a square or 45° steps; a click without a drag gives the usual
 // size). unit is the page's shorter side, so sizes suit any page.
-import { Line, PencilBrush, Rect } from "fabric";
+import { Ellipse, Line, Path, PencilBrush, Rect } from "fabric";
+import { regularPolygonPath } from "./shapePath";
+
+// the Shape tool's kinds, as in Figma's shape menu; a polygon starts with 6 sides
+export const SHAPE_KINDS = ["rect", "ellipse", "polygon"];
+const POLYGON_SIDES = 6;
+
+// a shape of the given kind filling the box left, top, w × h
+function shapeIn(shape, left, top, w, h, style) {
+  if (shape === "ellipse") return new Ellipse({ ...style, left, top, rx: w / 2, ry: h / 2 });
+  if (shape === "polygon") {
+    return new Path(regularPolygonPath(Math.max(1, w), Math.max(1, h), POLYGON_SIDES, 0), {
+      ...style, left, top, strokeUniform: true, kdShape: { sides: POLYGON_SIDES, corner: 0, w: Math.max(1, w), h: Math.max(1, h) },
+    });
+  }
+  return new Rect({ ...style, left, top, width: w, height: h });
+}
 
 // the tools that draw on a press instead of picking up what's under it
 export const isDrawTool = (tool) => tool === "shape" || tool === "line" || tool === "text";
@@ -27,14 +43,30 @@ export function setCanvasTool(c, tool, unit) {
   }
 }
 
-// a shape or line starting at point p: on the page, not yet pickable
-export function beginDraw(c, kind, p, unit) {
+// a shape (rect, ellipse or polygon) or line starting at point p: on the
+// page, not yet pickable
+export function beginDraw(c, kind, p, unit, shape = "rect") {
   const obj = kind === "line"
     ? new Line([p.x, p.y, p.x, p.y], { fill: null, stroke: "#000000", strokeWidth: Math.max(2, unit * 0.004), strokeLineCap: "round" })
-    : new Rect({ left: p.x, top: p.y, width: 1, height: 1, fill: "#000000", strokeWidth: 0 });
+    : shapeIn(shape, p.x, p.y, 1, 1, SHAPE_STYLE);
   obj.set({ selectable: false, evented: false });
   c.add(obj);
-  return { obj, x: p.x, y: p.y, kind };
+  return { obj, x: p.x, y: p.y, kind, shape };
+}
+
+const SHAPE_STYLE = { fill: "#000000", strokeWidth: 0 };
+
+// the shape redrawn in a new box (a polygon is a new path each time)
+function reshape(c, d, left, top, w, h) {
+  if (d.shape === "polygon") {
+    const next = shapeIn("polygon", left, top, w, h, SHAPE_STYLE);
+    next.set({ selectable: false, evented: false });
+    const index = c.getObjects().indexOf(d.obj);
+    c.remove(d.obj);
+    c.insertAt(index, next);
+    d.obj = next;
+  } else if (d.shape === "ellipse") d.obj.set({ left, top, rx: w / 2, ry: h / 2 });
+  else d.obj.set({ left, top, width: w, height: h });
 }
 
 // the drag reaching point p
@@ -58,22 +90,22 @@ export function dragDraw(c, d, p, shift) {
       dx = Math.sign(dx || 1) * side;
       dy = Math.sign(dy || 1) * side;
     }
-    d.obj.set({ left: Math.min(d.x, d.x + dx), top: Math.min(d.y, d.y + dy), width: Math.abs(dx), height: Math.abs(dy) });
+    reshape(c, d, Math.min(d.x, d.x + dx), Math.min(d.y, d.y + dy), Math.abs(dx), Math.abs(dy));
   }
   d.obj.setCoords();
   c.requestRenderAll();
 }
 
 // the drag let go: the finished object, pickable
-export function endDraw(d, unit) {
-  const { obj } = d;
+export function endDraw(c, d, unit) {
   // a click without a drag gives the usual size, centered on the click
-  const tiny = Math.max(obj.getScaledWidth(), obj.getScaledHeight()) < unit * 0.01;
+  const tiny = Math.max(d.obj.getScaledWidth(), d.obj.getScaledHeight()) < unit * 0.01;
   if (tiny) {
     const s = unit * 0.3;
-    if (d.kind === "line") obj.set({ x1: d.x - s * 0.75, y1: d.y, x2: d.x + s * 0.75, y2: d.y });
-    else obj.set({ left: d.x - s / 2, top: d.y - s / 2, width: s, height: s });
+    if (d.kind === "line") d.obj.set({ x1: d.x - s * 0.75, y1: d.y, x2: d.x + s * 0.75, y2: d.y });
+    else reshape(c, d, d.x - s / 2, d.y - s / 2, s, s);
   }
+  const { obj } = d;
   obj.set({ selectable: true, evented: true });
   obj.setCoords();
   return obj;
