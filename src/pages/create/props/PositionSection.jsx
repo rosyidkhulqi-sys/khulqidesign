@@ -1,5 +1,5 @@
-// Size, group, and Arrange: layer order, flips and rotation, each with its
-// shortcut in the tooltip.
+// Size and group; More holds Arrange (layer order, flips and rotation, each
+// with its shortcut in the tooltip) and the exact position on the page.
 // Part of the right dock's properties panel; ed is the editor's state and
 // actions, handed down by Create.
 import Icon from "../shared/CreateIcons";
@@ -49,9 +49,41 @@ export default function PositionSection({ ed }) {
         </div>
       )}
 
-      {/* layer order, flip and rotation; duplicate, lock and delete
-          are on the toolbar by the element */}
-      <p className="cp-label">Arrange</p>
+      {/* layer order, flip, rotation and position: folded, as they're used
+          less than size; duplicate, lock and delete are on the toolbar by the
+          element */}
+      <details className="pp-more">
+      <summary>More</summary>
+      <p className="cp-label pp-sub">Position</p>
+      <div className="pp-pair">
+        <label>
+          X
+          <NumberInput
+            className="pp-num"
+            value={Math.round(active.getBoundingRect().left)}
+            onChange={(e) => {
+              active.set({ left: active.left + (Number(e.target.value) - active.getBoundingRect().left) });
+              active.setCoords();
+              render();
+            }}
+            aria-label="Position from the left"
+          />
+        </label>
+        <label>
+          Y
+          <NumberInput
+            className="pp-num"
+            value={Math.round(active.getBoundingRect().top)}
+            onChange={(e) => {
+              active.set({ top: active.top + (Number(e.target.value) - active.getBoundingRect().top) });
+              active.setCoords();
+              render();
+            }}
+            aria-label="Position from the top"
+          />
+        </label>
+      </div>
+      <p className="cp-label pp-sub">Arrange</p>
       <div className="pp-arrange">
         {/* layer order and flips: an icon and a short name in compact
             rows, so anyone can tell them apart; rotation is a field */}
@@ -82,6 +114,7 @@ export default function PositionSection({ ed }) {
           </label>
         </div>
       </div>
+      </details>
       </div>
     </>
   );

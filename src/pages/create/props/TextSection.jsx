@@ -1,5 +1,6 @@
-// A text's section: the words, font, size, line and letter spacing, style,
-// alignment and case, as Illustrator's Character panel.
+// A text's section: the words, font, size, style and alignment; More holds
+// line and letter spacing, case and strikethrough, as Illustrator's
+// Character panel folds its rarer settings.
 // Part of the right dock's properties panel; ed is the editor's state and
 // actions, handed down by Create.
 import FontPicker from "../shared/FontPicker";
@@ -26,8 +27,8 @@ export default function TextSection({ ed }) {
               setProp({ fontFamily });
             }}
           />
-          {/* size, leading, tracking and shadow: icon and number, as in
-              Illustrator's Character panel; arrow keys step them */}
+          {/* size: icon and number, as in Illustrator's Character panel;
+              arrow keys step it */}
           <div className="pp-type">
             <label title="Font size (px)">
               <Icon name="fontSize" size={16} />
@@ -38,30 +39,8 @@ export default function TextSection({ ed }) {
                 aria-label="Font size"
               />
             </label>
-            <label title="Line spacing (px between lines)">
-              <Icon name="leading" size={16} />
-              <NumberInput
-                min="1"
-                value={Math.round(active.fontSize * (active.lineHeight || 1.16) * 1.13)}
-                onChange={(e) => {
-                  const px = Number(e.target.value);
-                  if (px > 0) setProp({ lineHeight: Math.max(0.5, px / (active.fontSize * 1.13)) });
-                }}
-                aria-label="Line spacing"
-              />
-            </label>
-            <label title="Letter spacing (1/1000 em)">
-              <Icon name="tracking" size={16} />
-              <NumberInput
-                step="10"
-                value={active.charSpacing || 0}
-                onChange={(e) => setProp({ charSpacing: Number(e.target.value) || 0 })}
-                aria-label="Letter spacing"
-              />
-            </label>
           </div>
-          {/* style, alignment and case as small segmented groups, so
-              they sit in two short rows */}
+          {/* style and alignment as small segmented groups in one row */}
           <div className="pp-tools">
           <div className="pp-seg" role="group" aria-label="Text style">
             <button
@@ -98,12 +77,50 @@ export default function TextSection({ ed }) {
               </button>
             ))}
           </div>
-          <div className="pp-seg pp-case" role="group" aria-label="Letter case">
-            <button onClick={() => setCase("upper")} title="UPPERCASE">AA</button>
-            <button onClick={() => setCase("lower")} title="lowercase">aa</button>
-            <button onClick={() => setCase("title")} title="Title Case">Aa</button>
           </div>
-          </div>
+          {/* the rarer settings, folded */}
+          <details className="pp-more">
+            <summary>More</summary>
+            <div className="pp-type">
+              <label title="Line spacing (px between lines)">
+                <Icon name="leading" size={16} />
+                <NumberInput
+                  min="1"
+                  value={Math.round(active.fontSize * (active.lineHeight || 1.16) * 1.13)}
+                  onChange={(e) => {
+                    const px = Number(e.target.value);
+                    if (px > 0) setProp({ lineHeight: Math.max(0.5, px / (active.fontSize * 1.13)) });
+                  }}
+                  aria-label="Line spacing"
+                />
+              </label>
+              <label title="Letter spacing (1/1000 em)">
+                <Icon name="tracking" size={16} />
+                <NumberInput
+                  step="10"
+                  value={active.charSpacing || 0}
+                  onChange={(e) => setProp({ charSpacing: Number(e.target.value) || 0 })}
+                  aria-label="Letter spacing"
+                />
+              </label>
+            </div>
+            <div className="pp-tools">
+              <div className="pp-seg pp-case" role="group" aria-label="Letter case">
+                <button onClick={() => setCase("upper")} title="UPPERCASE">AA</button>
+                <button onClick={() => setCase("lower")} title="lowercase">aa</button>
+                <button onClick={() => setCase("title")} title="Title Case">Aa</button>
+              </div>
+              <div className="pp-seg" role="group" aria-label="Line through">
+                <button
+                  title="Strikethrough"
+                  className={active.linethrough ? "on" : ""}
+                  onClick={() => setProp({ linethrough: !active.linethrough })}
+                >
+                  <s>S</s>
+                </button>
+              </div>
+            </div>
+          </details>
         </div>
       )}
     </>

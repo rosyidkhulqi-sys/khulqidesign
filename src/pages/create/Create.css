@@ -2774,3 +2774,17 @@
 .ct-next button:disabled { color: #929497; cursor: default; }
 .ct-next .ct-next-close { width: 28px; padding: 0; justify-content: center; color: #929497; }
 @media (max-width: 860px) { .ct-next { display: none; } }
+
+/* Color → More → Outline: width and color side by side */
+.pp-outline { align-items: center; }
+.pp-outline-color { display: flex; align-items: center; }
+.pp-outline-color input {
+  width: 36px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.pp-outline-color input:disabled { opacity: 0.35; cursor: default; }
