@@ -6,13 +6,15 @@
 //
 // mockup: { code, title, premium }; designs: saved pictures per design area
 // (data URLs, or null for the sample); pages and board: the design, for "Use
-// page"; onAdd(picture, designs, areas, { newPage }); onKeep(designs) on
+// page"; look: the layers as the buyer set them (tunedKit); onAdd(picture,
+// designs, areas, { newPage, look }); onKeep(designs) on
 // close and add, so the mockup opens with them next time; onClose; user:
 // who's signed in (downloads ask to sign in first, as everywhere);
 // canPremium: a Premium account, whose download has the clean scene.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { loadKit, renderMockup } from "../../../lib/mockupRender";
-import { mockupKitUrl } from "../../../data/mockupKits";
+import { renderMockup, tunedKit } from "../../../lib/mockupRender";
+import { kitFor } from "./renderPlaced";
+import MockupLayers from "./MockupLayers";
 import { askLogin } from "../../../lib/authGate";
 import { signMockupBase } from "../../../lib/r2";
 import { pageImage } from "./pageImage";
@@ -30,7 +32,7 @@ function shrink(canvas, maxSide, type = "image/webp", quality = 0.9) {
 
 // fill: a picture (data URL) put on every design area when the Studio opens
 // ("Put on a mockup" from the dock: the selected logo or the open page)
-export default function MockupStudio({ mockup, designs: savedDesigns = [], fill = null, pages = [], board, onAdd, onClose, onKeep, user, canPremium = false, editing = false }) {
+export default function MockupStudio({ mockup, designs: savedDesigns = [], look: savedLook = null, fill = null, pages = [], board, onAdd, onClose, onKeep, user, canPremium = false, editing = false }) {
   const [kit, setKit] = useState(null);
   const [error, setError] = useState(null);
   // per design area: the picture put on it (null for the mockup's sample),
@@ -42,6 +44,8 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
     [kit, sources, placed],
   );
   const [busy, setBusy] = useState(null);
+  // the layers as set here: Shading, Gloss, reflections, objects in front
+  const [look, setLook] = useState(savedLook);
   const preview = useRef(null);
   const fileFor = useRef(null);
   const input = useRef(null);
@@ -49,7 +53,7 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
   // the kit, then any designs this mockup already had
   useEffect(() => {
     let alive = true;
-    loadKit(mockupKitUrl(mockup.code), loadImage, makeCanvas)
+    kitFor(mockup)
       .then(async (loaded) => {
         const filler = fill ? await loadImage(fill).catch(() => null) : null;
         const saved = loaded.kit.designs.map((_, n) => (filler ? null : savedDesigns[n] ? savedOf(savedDesigns[n]) : null));
@@ -68,12 +72,12 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
   // drawn again whenever a design changes
   useEffect(() => {
     if (!kit || !preview.current) return;
-    const out = renderMockup({ kit: kit.kit, images: kit.images, designs, makeCanvas });
+    const out = renderMockup({ kit: tunedKit(kit.kit, look), images: kit.images, designs, makeCanvas });
     const c = preview.current;
     c.width = out.width;
     c.height = out.height;
     c.getContext("2d").drawImage(out, 0, 0);
-  }, [kit, designs]);
+  }, [kit, designs, look]);
 
   // a new picture on area n starts fitted whole and centered
   const setDesign = (n, picture) => {
@@ -108,7 +112,7 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
     setBusy(null);
   };
 
-  const finished = () => renderMockup({ kit: kit.kit, images: kit.images, designs, makeCanvas });
+  const finished = () => renderMockup({ kit: tunedKit(kit.kit, look), images: kit.images, designs, makeCanvas });
   // the designs as saved pictures with their placing (null for a sample),
   // kept small
   const snapshot = () => sources.map((src, n) => (src ? { src: shrink(src, 1200), ...(placed[n] ?? PLACED) } : null));
@@ -125,7 +129,7 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
     // kept small: designs live in this browser until projects move to accounts
     const saved = snapshot();
     onKeep?.(saved);
-    onAdd(shrink(out, 1600, "image/jpeg", 0.88), saved, kit.kit.designs.map((d) => d.name), { newPage });
+    onAdd(shrink(out, 1600, "image/jpeg", 0.88), saved, kit.kit.designs.map((d) => d.name), { newPage, look });
   };
 
   // a Premium mockup's kit shows a watermarked scene; a Premium account's
@@ -150,7 +154,7 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
       setBusy(null);
     }
     const a = document.createElement("a");
-    a.href = renderMockup({ kit: kit.kit, images, designs, makeCanvas }).toDataURL("image/jpeg", 0.92);
+    a.href = renderMockup({ kit: tunedKit(kit.kit, look), images, designs, makeCanvas }).toDataURL("image/jpeg", 0.92);
     a.download = `${mockup.code}-${mockup.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.jpg`;
     a.click();
   };
@@ -212,6 +216,7 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], fill 
                   )}
                 </div>
               ))}
+              <MockupLayers kit={kit.kit} look={look} onChange={setLook} />
               {busy && <p className="cp-hint">{busy}…</p>}
               <p className="cp-hint">Tip: "no background" prints just the logo or text on the surface; "with background" fills the area with the whole page. A page the size shown fits its area exactly.</p>
               <div className="ms-actions">

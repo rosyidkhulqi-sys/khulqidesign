@@ -9,10 +9,8 @@
 import { rescaled, targetsIn } from "./cleanTargets";
 import { signAssetFile, signMockupBase } from "../../../lib/r2";
 import { DOWNLOAD_REFUSALS } from "../../../lib/downloads";
-import { loadKit, renderMockup } from "../../../lib/mockupRender";
-import { mockupKitUrl } from "../../../data/mockupKits";
 import { loadImage, makeCanvas } from "../mockup/imageTools";
-import { fitted, savedOf } from "../mockup/placedDesign";
+import { drawPlaced } from "../mockup/renderPlaced";
 
 // big enough for a 3x export of a full page, small enough for every browser
 // (and Fabric's filters) to handle
@@ -36,15 +34,8 @@ async function cleanPhoto({ asset, format }) {
 }
 
 async function cleanMockup(m) {
-  const [{ kit, images }, base] = await Promise.all([
-    loadKit(mockupKitUrl(m.code), loadImage, makeCanvas),
-    signMockupBase(m.code).catch((e) => { throw refusal(e); }).then(({ url }) => loadImage(url)),
-  ]);
-  const designs = await Promise.all(kit.designs.map(async (d, n) => {
-    const saved = m.designs?.[n] ? savedOf(m.designs[n]) : null;
-    return saved ? fitted(await loadImage(saved.src), d.content, saved) : null;
-  }));
-  return capped(renderMockup({ kit, images: { ...images, base }, designs, makeCanvas }));
+  const { url } = await signMockupBase(m.code).catch((e) => { throw refusal(e); });
+  return capped(await drawPlaced(m, { base: await loadImage(url) }));
 }
 
 // the clean picture for each target, one request per asset; a failure says
@@ -53,7 +44,7 @@ async function cleanFor(targets) {
   const asked = new Map();
   try {
     return await Promise.all(targets.map((o) => {
-      const key = o.kdMockup ? `m:${o.kdMockup.code}:${JSON.stringify(o.kdMockup.designs ?? [])}` : `s:${o.kdStock.asset}`;
+      const key = o.kdMockup ? `m:${o.kdMockup.code}:${JSON.stringify([o.kdMockup.designs ?? [], o.kdMockup.look ?? null])}` : `s:${o.kdStock.asset}`;
       if (!asked.has(key)) asked.set(key, o.kdMockup ? cleanMockup(o.kdMockup) : cleanPhoto(o.kdStock));
       return asked.get(key);
     }));

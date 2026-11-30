@@ -269,7 +269,7 @@ export async function buildKit({ psdBytes, base, makeCanvas, step = () => {} }) 
       const file = `s${i}-c${j}.png`;
       files.push({ name: file, canvas: resized(toCanvas(pixelsIn(c, box), cw, ch, makeCanvas), bw, bh, makeCanvas), type: "png" });
       const mode = c.blendMode;
-      return { file, blend: mode === "multiply" || mode === "screen" ? mode : "normal", opacity: pyRound(c.opacity ?? 1, 3) };
+      return { file, name: c.name || undefined, blend: mode === "multiply" || mode === "screen" ? mode : "normal", opacity: pyRound(c.opacity ?? 1, 3) };
     });
     if (s.name.startsWith(DESIGN)) {
       const sample = sampleOf(psd, s.layer, makeCanvas);

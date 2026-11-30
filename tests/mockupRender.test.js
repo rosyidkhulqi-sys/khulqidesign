@@ -1,7 +1,7 @@
 // The mockup renderer's geometry: where a design lands on the scene.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { homography, slotGrid } from "../src/lib/mockupRender.js";
+import { clipLabel, homography, slotGrid, tunedKit } from "../src/lib/mockupRender.js";
 
 const project = (H, [x, y]) => {
   const w = H[6] * x + H[7] * y + H[8];
@@ -52,4 +52,47 @@ test("a flat slot's grid runs corner to corner of its quad", () => {
 test("no point of a grid is NaN", () => {
   const pts = slotGrid(flatSlot([0, 0, 300, 300], [0, 0, 300, 10, 290, 300, 5, 290]), 24);
   assert.ok(pts.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+});
+
+// the buyer's layer look (Studio and dock Layers)
+
+const lookKit = () => ({
+  slots: [
+    { design: 0, reflection: false, opacity: 1, clips: [{ blend: "multiply", opacity: 0.6 }, { blend: "screen", opacity: 0.38, name: "Gloss streaks" }] },
+    { design: 0, reflection: true, opacity: 0.7, clips: [] },
+  ],
+  occluders: { file: "occluders.png" },
+});
+
+test("no look leaves the kit as it is", () => {
+  const kit = lookKit();
+  assert.equal(tunedKit(kit, null), kit);
+});
+
+test("a hidden layer keeps its place at opacity 0; a new opacity replaces the kit's", () => {
+  const t = tunedKit(lookKit(), { clips: { "0-0": { on: false }, "0-1": { op: 0.9 } } });
+  assert.equal(t.slots[0].clips.length, 2);
+  assert.equal(t.slots[0].clips[0].opacity, 0);
+  assert.equal(t.slots[0].clips[1].opacity, 0.9);
+  assert.equal(t.slots[0].opacity, 1, "a design area itself isn't dimmed");
+});
+
+test("reflections and the objects in front can be hidden", () => {
+  const t = tunedKit(lookKit(), { slots: { 1: { on: false } }, front: false });
+  assert.equal(t.slots[1].opacity, 0);
+  assert.equal(t.occluders, null);
+  assert.equal(tunedKit(lookKit(), { slots: { 1: { op: 0.3 } } }).slots[1].opacity, 0.3);
+});
+
+test("the kit passed in is never changed", () => {
+  const kit = lookKit();
+  tunedKit(kit, { clips: { "0-0": { on: false } }, front: false });
+  assert.equal(kit.slots[0].clips[0].opacity, 0.6);
+  assert.ok(kit.occluders);
+});
+
+test("layers are named by their PSD name, else by what they do", () => {
+  assert.equal(clipLabel({ blend: "multiply" }), "Shading");
+  assert.equal(clipLabel({ blend: "screen" }), "Gloss");
+  assert.equal(clipLabel({ blend: "screen", name: "Gloss streaks" }), "Gloss streaks");
 });

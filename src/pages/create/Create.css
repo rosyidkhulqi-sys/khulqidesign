@@ -2672,3 +2672,26 @@
 .cp-ai-cost { margin: 0; color: rgba(255, 255, 255, 0.45); font-size: 11px; }
 .cp-ai-save { height: 34px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cp-ai-save:disabled { opacity: 0.7; cursor: default; }
+
+/* A mockup's layers (Studio and dock), as Photoshop's Layers panel: an eye,
+   the layer's name, its opacity */
+.ms-layers { display: flex; flex-direction: column; gap: 8px; }
+.ms-layer-group { display: flex; flex-direction: column; gap: 4px; }
+.ms-layer-area { color: #929497; font-size: 12px; }
+.ms-layer {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(60px, 96px) 36px;
+  align-items: center;
+  gap: 8px;
+  color: #d8dadd;
+  font-size: 13px;
+}
+.ms-layer.is-off .ms-layer-name { color: #6f7378; }
+.ms-layer-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-layer input { width: 100%; accent-color: var(--pick-accent); }
+.ms-layer input:disabled { opacity: 0.35; }
+.ms-layer output { color: var(--white); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.ms-eye { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; background: none; color: #d8dadd; cursor: pointer; }
+.ms-eye:hover { background: rgba(255, 255, 255, 0.08); }
+.ms-layer.is-off .ms-eye { color: #6f7378; }
+.ms-layers .ms-link { align-self: flex-start; padding: 0; font-size: 12px; }

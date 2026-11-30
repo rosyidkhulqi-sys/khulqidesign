@@ -4,8 +4,9 @@ import { Group } from "fabric";
 
 const isImage = (o) => /^image$/i.test(o?.type ?? "");
 
-// a Premium photo (kdStock) or a Premium mockup (kdMockup) picture
-export const needsClean = (o) => isImage(o) && Boolean(o.kdPremium) && Boolean(o.kdStock?.asset || o.kdMockup?.code);
+// a Premium photo (kdStock) or a Premium mockup (kdMockup) picture; a mockup
+// from the person's own PSD has no watermark to take off
+export const needsClean = (o) => isImage(o) && Boolean(o.kdPremium) && Boolean(o.kdStock?.asset || (o.kdMockup?.code && !o.kdMockup.custom));
 
 // the pictures to swap: on the live canvas (Fabric objects) or in page JSON,
 // inside frames and groups too

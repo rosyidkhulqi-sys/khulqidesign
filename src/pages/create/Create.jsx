@@ -51,6 +51,8 @@ import GuideSection from "./props/GuideSection";
 import { brandSource } from "./brand/brandSource";
 import { GUIDE_BOARD, buildGuidePages } from "./brand/brandPages";
 import { pageImage } from "./mockup/pageImage";
+import { drawPlaced, shrunk } from "./mockup/renderPlaced";
+import { rescaled } from "./export/cleanTargets";
 import { openLogoMaker, readLogoSession } from "../ai/logoSession";
 import useStagePan from "./tools/useStagePan";
 import { basicFiltersJson, basicOnly, isProAdjust } from "./photo/photoAdjust";
@@ -1706,8 +1708,9 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   const openMockup = (mockup, target = null) => {
     stopTextEditing();
     setMockupStudio({
-      mockup: { code: mockup.code, title: mockup.title, premium: Boolean(mockup.premium) },
+      mockup: { code: mockup.code, title: mockup.title, premium: Boolean(mockup.premium), custom: Boolean(mockup.custom) },
       designs: target ? mockup.designs ?? [] : mockupDrafts.current.get(mockup.code) ?? [],
+      look: target ? mockup.look ?? null : null,
       pages: currentPages(),
       target,
     });
@@ -1735,7 +1738,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       // a picture from another site can't be read back: the Studio opens with its samples
     }
     setMockupStudio({
-      mockup: { code: mockup.code, title: mockup.title, premium: Boolean(mockup.premium) },
+      mockup: { code: mockup.code, title: mockup.title, premium: Boolean(mockup.premium), custom: Boolean(mockup.custom) },
       designs: [],
       fill,
       pages: currentPages(),
@@ -1791,12 +1794,12 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   // as a Premium item for free downloads, as Premium photos do
   // newPage: on a page of its own after this one, fitted whole (a mockup is a
   // whole scene, so it doesn't sit on top of the design it shows)
-  const placeMockup = async (picture, designs, areas, { newPage = false } = {}) => {
+  const placeMockup = async (picture, designs, areas, { newPage = false, look = null } = {}) => {
     const { mockup, target } = mockupStudio;
     setMockupStudio(null);
     const c = fc.current;
     const img = await FabricImage.fromURL(picture);
-    img.kdMockup = { ...mockup, designs, areas };
+    img.kdMockup = { ...mockup, designs, areas, ...(look ? { look } : {}) };
     img.kdPremium = mockup.premium || undefined;
     if (target && c.getObjects().includes(target)) {
       const width = target.getScaledWidth();
@@ -1818,6 +1821,29 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     const share = newPage ? 1 : 0.8;
     img.scale(Math.min((b.w * share) / img.width, (b.h * share) / img.height));
     place(img);
+  };
+
+  // the dock's Layers: the selected mockup drawn again with its layers as
+  // set (Shading, Gloss, reflections, objects in front), same size and place
+  const tuneSeq = useRef(0);
+  const tuneMockup = async (look) => {
+    const img = fc.current?.getActiveObject();
+    if (!img?.kdMockup) return;
+    img.kdMockup = { ...img.kdMockup, look: look ?? undefined };
+    const seq = ++tuneSeq.current;
+    try {
+      const el = await util.loadImage(shrunk(await drawPlaced(img.kdMockup)));
+      if (seq !== tuneSeq.current || !img.canvas) return;
+      const old = img.getElement();
+      const props = rescaled(img, el.naturalWidth / (old.naturalWidth || old.width));
+      img.setElement(el);
+      img.set({ ...props, dirty: true });
+      img.setCoords();
+      fc.current.requestRenderAll();
+      commit();
+    } catch (e) {
+      window.alert(e.message || "The mockup couldn't be drawn again.");
+    }
   };
 
   const readFile = (file) =>
@@ -3149,7 +3175,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     sectionClass, shapeBar, locked, cropping, active, shapeCorner, setShapeCorner, setShapeSides, setShapeWeight, setShapeColor,
     isLine, lineStyle, unit, setProp, adjustImage, canPremium, render, isText, setCase, pickFromPage, openColorEditor,
     isSelection, alignTo, distribute, setSize, lockRatio, setLockRatio, isGroup, group, ungroup, arrange,
-    shadowAmount, setShadow, setOpacity, setBlend, animOf, playing, setAnim, stopPlay, play, openMockup, showMockups, makeGuideline, guideBusy,
+    shadowAmount, setShadow, setOpacity, setBlend, animOf, playing, setAnim, stopPlay, play, openMockup, showMockups, tuneMockup, makeGuideline, guideBusy,
   };
 
   // place the quick-action toolbar above the selection (below it near the top edge)
@@ -4049,6 +4075,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
         <MockupStudio
           mockup={mockupStudio.mockup}
           designs={mockupStudio.designs}
+          look={mockupStudio.look}
           fill={mockupStudio.fill}
           pages={mockupStudio.pages}
           board={board}

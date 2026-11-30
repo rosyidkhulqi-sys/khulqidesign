@@ -159,6 +159,32 @@ export function maskToAlpha(img, makeCanvas) {
   return c;
 }
 
+/* ---------- the buyer's own look ---------- */
+
+// what a clipped layer is called in a layer list: its PSD name when the kit
+// has it, else what it does (Shading darkens, Gloss lightens)
+export const clipLabel = (clip) => clip.name || (clip.blend === "multiply" ? "Shading" : clip.blend === "screen" ? "Gloss" : "Light");
+
+/**
+ * The kit as the buyer set its layers, as in Photoshop's Layers panel:
+ * look.clips["i-j"] (slot i's clipped layer j) and look.slots[i] (a
+ * reflection) are { on, op } (op 0..1), look.front false hides the objects
+ * in front. Hidden layers keep their place at opacity 0, so the kit's
+ * pictures still line up.
+ */
+export function tunedKit(kit, look) {
+  if (!look) return kit;
+  const tune = (layer, t) => (t ? { ...layer, opacity: t.on === false ? 0 : t.op ?? layer.opacity } : layer);
+  return {
+    ...kit,
+    slots: kit.slots.map((s, i) => ({
+      ...tune(s, s.reflection ? look.slots?.[i] : null),
+      clips: s.clips.map((c, j) => tune(c, look.clips?.[`${i}-${j}`])),
+    })),
+    occluders: look.front === false ? null : kit.occluders,
+  };
+}
+
 const OP = { multiply: "multiply", screen: "screen", normal: "source-over" };
 
 /**
