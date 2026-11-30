@@ -4,6 +4,7 @@
 // size). unit is the page's shorter side, so sizes suit any page.
 import { Ellipse, Line, Path, PencilBrush, Rect } from "fabric";
 import { regularPolygonPath } from "./shapePath";
+import { TOOL_CURSORS } from "./toolCursors";
 
 // the Shape tool's kinds, as in Figma's shape menu; a polygon starts with 6 sides
 export const SHAPE_KINDS = ["rect", "ellipse", "polygon"];
@@ -36,7 +37,10 @@ export function setCanvasTool(c, tool, unit) {
   }
   c.selection = !drawTool;
   c.skipTargetFind = drawTool;
-  c.defaultCursor = drawTool ? "crosshair" : "default";
+  // the pointer shows the tool (tools/toolCursors.js)
+  c.defaultCursor = TOOL_CURSORS[tool] ?? "default";
+  c.hoverCursor = tool === "direct" ? TOOL_CURSORS.direct : "move";
+  c.freeDrawingCursor = TOOL_CURSORS.pencil;
   if (drawTool || tool === "pencil") {
     c.discardActiveObject();
     c.requestRenderAll();

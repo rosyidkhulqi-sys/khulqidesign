@@ -3749,27 +3749,37 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
             {!cropping && (
               <div className="create-tools" role="toolbar" aria-label="Tools" aria-orientation="vertical">
                 {[
-                  ["select", "toolSelect", "Select", "V"],
-                  ["direct", "toolDirect", "Direct selection: drag a path's points and curve handles", "A, or double-click a path"],
-                  ["hand", "hand", "Hand: drag to move around", "H, or hold Space"],
+                  ["select", "toolSelect", "Select", ["V"], "Pick, move and resize"],
+                  ["direct", "toolDirect", "Direct selection", ["A"], "Drag a path's points and curves"],
+                  ["hand", "hand", "Hand", ["H"], "Drag to move around, or hold Space"],
                   null,
-                  ["pencil", "toolPencil", "Pencil: draw freely", "B"],
-                  ["pen", "toolPen", "Pen: click for corners, drag for curves; click the first point to close, Enter to end", "P"],
-                  ["shape", SHAPE_ICONS[shapeKind], "Shape: drag to draw, Shift for a square", "R, O"],
-                  ["line", "toolLine", "Line: drag to draw, Shift for 45°", "L"],
-                  ["text", "toolText", "Text: click to type", "T"],
+                  ["pencil", "toolPencil", "Pencil", ["B"], "Draw freely"],
+                  ["pen", "toolPen", "Pen", ["P"], "Click for corners, drag for curves"],
+                  ["shape", SHAPE_ICONS[shapeKind], SHAPE_NAMES[shapeKind], ["R", "O"], "Drag to draw, Shift for even sides"],
+                  ["line", "toolLine", "Line", ["L"], "Drag to draw, Shift for 45°"],
+                  ["text", "toolText", "Text", ["T"], "Click to type"],
                 ].map((item, i) => item ? (
                   <span key={item[0]} className="create-tool">
                     <button
                       type="button"
                       className={(handLock ? "hand" : tool) === item[0] ? "active" : ""}
                       aria-pressed={(handLock ? "hand" : tool) === item[0]}
-                      aria-label={item[2]}
-                      title={`${item[2]} (${item[3]})`}
+                      aria-label={`${item[2]} (${item[3].join(", ")})`}
                       onClick={() => pickTool(item[0])}
                     >
                       <Icon name={item[1]} size={18} />
                     </button>
+                    {/* the tool's name, key and what it does, shown at once beside it on
+                        hover, as Illustrator's (the browser's own title tip is slow) */}
+                    {!(item[0] === "shape" && tool === "shape") && (
+                      <span className="create-tip" aria-hidden="true">
+                        <span className="create-tip-head">
+                          <strong>{item[2]}</strong>
+                          {item[3].map((k) => <kbd key={k}>{k}</kbd>)}
+                        </span>
+                        <span className="create-tip-text">{item[4]}</span>
+                      </span>
+                    )}
                     {/* the Shape tool's kinds, beside it while it's on (as Figma's shape menu) */}
                     {item[0] === "shape" && tool === "shape" && (
                       <span className="create-tool-kinds" role="group" aria-label="Shape">

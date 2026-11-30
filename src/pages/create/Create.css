@@ -2790,3 +2790,47 @@
 .pp-outline-color input:disabled { opacity: 0.35; cursor: default; }
 /* the Pen's and Direct Selection's how-to, in the same pill as the logo's next steps */
 .ct-next.ct-hint { padding: 8px 16px; color: #c6cad0; pointer-events: none; }
+
+/* the tool strip's tips: name, key and a line on what the tool does, beside
+   the button on hover (or keyboard focus), as Illustrator shows them */
+.create-tip {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 12px);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: #0f1114;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: #c6cad0;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-4px, -50%);
+  transition: opacity 0.12s, transform 0.12s, visibility 0s 0.12s;
+}
+.create-tool:hover .create-tip,
+.create-tool:has(button:focus-visible) .create-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+  transition: opacity 0.12s 0.25s, transform 0.12s 0.25s, visibility 0s 0.25s;
+}
+.create-tip-head { display: flex; align-items: center; gap: 6px; }
+.create-tip-head strong { color: var(--white); font-size: 13px; font-weight: 600; }
+.create-tip kbd {
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  color: var(--white);
+  font: 11px/17px inherit;
+  text-align: center;
+}
+.create-tip-text { color: #929497; }
