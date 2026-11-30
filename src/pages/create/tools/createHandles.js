@@ -70,11 +70,13 @@ function renderRotate(ctx, left, top) {
 }
 
 // the rotate pointer: a curved arrow, black with a white halo
+// a quarter turn with an arrowhead at each end, as Figma's and Illustrator's
+// rotate pointers, 18 px like the system's own pointers
 const ROTATE_CURSOR = (() => {
-  const arrow = '<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19.5 3.5v4.5H15"/>';
+  const arrow = '<path d="M6.5 17.5A11 11 0 0 1 17.5 6.5"/><path d="M3.8 14.8l2.7 2.7 2.7-2.7"/><path d="M14.8 3.8l2.7 2.7-2.7 2.7"/>';
   const draw = (stroke, width) => `<g fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${arrow}</g>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">${draw("#ffffff", 4)}${draw("#111111", 1.6)}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 12 12, crosshair`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24">${draw("#ffffff", 4.4)}${draw("#111111", 1.9)}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 9 9, crosshair`;
 })();
 
 // just outside each corner, an unseen zone that rotates, as in Figma and
