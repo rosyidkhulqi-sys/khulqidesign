@@ -1090,6 +1090,15 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
 
   const unit = () => Math.min(boardRef.current.w, boardRef.current.h);
 
+  // a new element's size, as Canva and MiriCanvas place them: its longer side
+  // is 45% of the page's shorter side, whatever the file's own size or
+  // format (an SVG drawn on a 3000 px artboard and a 600 px PNG land alike)
+  const NEW_SIZE = 0.45;
+  const fitNew = (obj) => {
+    const long = Math.max(obj.width, obj.height);
+    if (long > 0) obj.scale((unit() * NEW_SIZE) / long);
+  };
+
   // a text being typed in is finished before something new goes on the page,
   // as in Canva: otherwise its hidden textarea kept the keyboard, the next
   // keys landed in that text and every canvas click refocused it
@@ -1199,7 +1208,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     stopTextEditing();
     const { objects, options } = await loadSVGFromString(markup);
     const obj = util.groupSVGElements(objects.filter(Boolean), options);
-    obj.scaleToWidth(unit() * 0.3);
+    fitNew(obj);
     obj.kdPremium = premium || undefined;
     if (meta) obj.kdAi = meta;
     place(obj, point);
@@ -1422,8 +1431,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   const addImage = async (src, point, premium = false, stock = undefined, quick = undefined) => {
     stopTextEditing();
     const img = await FabricImage.fromURL(quick ?? src, { crossOrigin: "anonymous" });
-    const b = boardRef.current;
-    img.scale(Math.min((b.w * 0.5) / img.width, (b.h * 0.5) / img.height));
+    fitNew(img);
     img.kdPremium = premium || undefined;
     img.kdStock = stock;
     place(img, point);
