@@ -61,14 +61,28 @@ function slotOf(layer) {
 const isPixel = (l) => !l.children && !l.placedLayer && !l.text && !l.adjustment;
 
 // the slots and occluders, in the PSD's order (bottom first, a group before
-// what it holds), as kit.py reads them
-export function readLayers(psd) {
+// what it holds), as kit.py reads them. custom: a PSD from anywhere (the
+// person's own): every visible smart object is a design area, named after
+// its layer, and there are no reflections or occluders by name
+export function readLayers(psd, { custom = false } = {}) {
   const slots = [];
   const occluders = [];
+  const taken = new Set();
   const walk = (list, parents) => list.forEach((layer, index) => {
     const name = layer.name ?? "";
-    if (layer.placedLayer && (name.startsWith(DESIGN) || name.startsWith(REFLECTION))) {
+    const hidden = layer.hidden || parents.some((p) => p.hidden);
+    const isSlot = custom
+      ? layer.placedLayer && !hidden
+      : layer.placedLayer && (name.startsWith(DESIGN) || name.startsWith(REFLECTION));
+    if (isSlot) {
       const s = slotOf(layer);
+      if (custom) {
+        // its own design area, under its layer's name (made unique)
+        let own = name.trim() || `Area ${slots.length + 1}`;
+        for (let n = 2; taken.has(own); n++) own = `${name.trim() || "Area"} (${n})`;
+        taken.add(own);
+        s.name = DESIGN + own;
+      }
       s.layer = layer;
       // groups around it count too: their opacity and masks
       s.parents = [...parents].reverse();
@@ -77,7 +91,7 @@ export function readLayers(psd) {
       s.clips = [];
       for (let k = index + 1; k < list.length && list[k].clipping; k++) if (!list[k].hidden) s.clips.push(list[k]);
       slots.push(s);
-    } else if (isPixel(layer) && name.startsWith("Occluder") && !layer.hidden) {
+    } else if (!custom && isPixel(layer) && name.startsWith("Occluder") && !layer.hidden) {
       occluders.push(layer);
     }
     if (layer.children) walk(layer.children, [...parents, layer]);
@@ -204,13 +218,88 @@ function sampleOf(psd, layer, makeCanvas) {
   }
 }
 
+/* ---------- a scene from a PSD's own layers (custom PSDs) ---------- */
+
+const BLENDS = ["multiply", "screen", "overlay", "darken", "lighten", "color dodge", "color burn", "soft light", "hard light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"];
+const opOf = (mode) => (mode === "linear dodge" ? "lighter" : BLENDS.includes(mode) ? mode.replace(" ", "-") : "source-over");
+
+// a layer's pixels with its own mask, as a canvas
+function layerCanvas(layer, makeCanvas) {
+  const id = layer.imageData;
+  if (!id?.width || !id?.height) return null;
+  const c = makeCanvas(id.width, id.height);
+  const ctx = c.getContext("2d");
+  const data = ctx.createImageData(id.width, id.height);
+  data.data.set(id.data);
+  ctx.putImageData(data, 0, 0);
+  const m = layer.mask;
+  if (m && !m.disabled && (m.imageData || (m.defaultColor ?? 0) < 255)) {
+    const mc = makeCanvas(id.width, id.height);
+    const mctx = mc.getContext("2d");
+    const md = mctx.createImageData(id.width, id.height);
+    const px = md.data;
+    const fill = m.defaultColor ?? 0;
+    const mi = m.imageData;
+    const mw = mi?.width ?? 0;
+    const mh = mi?.height ?? 0;
+    const dx = (layer.left ?? 0) - (m.left ?? 0);
+    const dy = (layer.top ?? 0) - (m.top ?? 0);
+    for (let y = 0; y < id.height; y++) {
+      const my = y + dy;
+      for (let x = 0; x < id.width; x++) {
+        const mx = x + dx;
+        const i = (y * id.width + x) * 4;
+        px[i] = px[i + 1] = px[i + 2] = 255;
+        px[i + 3] = mi && mx >= 0 && my >= 0 && mx < mw && my < mh ? mi.data[(my * mw + mx) * 4] : fill;
+      }
+    }
+    mctx.putImageData(md, 0, 0);
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(mc, 0, 0);
+  }
+  return c;
+}
+
+// the scene under the design areas: every visible layer below the first
+// smart object, with its blend mode, opacity and mask, at the kit's size
+function sceneBelow(psd, first, k, kw, kh, makeCanvas) {
+  const out = makeCanvas(kw, kh);
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, kw, kh);
+  ctx.imageSmoothingQuality = "high";
+  let done = false;
+  const walk = (list, alpha) => {
+    for (const l of list) {
+      if (done) return;
+      if (l === first) { done = true; return; }
+      if (l.hidden) continue;
+      if (l.children) { walk(l.children, alpha * (l.opacity ?? 1)); continue; }
+      if (l.placedLayer || l.clipping) continue;
+      const c = layerCanvas(l, makeCanvas);
+      if (!c) continue;
+      ctx.save();
+      ctx.globalAlpha = alpha * (l.opacity ?? 1);
+      ctx.globalCompositeOperation = opOf(l.blendMode);
+      ctx.drawImage(c, (l.left ?? 0) * k, (l.top ?? 0) * k, c.width * k, c.height * k);
+      ctx.restore();
+    }
+  };
+  walk(psd.children ?? [], 1);
+  return out;
+}
+
 /**
  * psdBytes: the PSD file (ArrayBuffer or Uint8Array); base: the clean scene
  * (an image or canvas); makeCanvas(w, h); step(text) reports progress.
  * Resolves { kit (kit.json), files: [{ name, canvas, type: "png" | "jpeg" }],
  * problems: [text] } — problems are what keeps the kit from being right.
+ * custom: a PSD from anywhere (the person's own, in Create): every visible
+ * smart object is a design area, the scene is made from the layers under
+ * them (no base needed), and a design area without a readable sample just
+ * starts empty.
  */
-export async function buildKit({ psdBytes, base, makeCanvas, step = () => {} }) {
+export async function buildKit({ psdBytes, base, makeCanvas, step = () => {}, custom = false }) {
   const problems = [];
   step("Reading the PSD");
   // a frame between steps, so the page can show progress
@@ -218,15 +307,22 @@ export async function buildKit({ psdBytes, base, makeCanvas, step = () => {} }) 
   await pause();
   const psd = readPsd(psdBytes, { useImageData: true, skipThumbnail: true, skipCompositeImageData: true });
   const size = [psd.width, psd.height];
-  const { slots, occluders } = readLayers(psd);
-  if (!slots.some((s) => s.name.startsWith(DESIGN))) problems.push(`No smart object named "${DESIGN}…" was found.`);
-  if (Math.abs(base.width / base.height - size[0] / size[1]) > 0.01) problems.push(`The scene picture (${base.width}×${base.height}) isn't the PSD's shape (${size[0]}×${size[1]}).`);
+  const { slots, occluders } = readLayers(psd, { custom });
+  if (!slots.some((s) => s.name.startsWith(DESIGN))) {
+    problems.push(custom ? "No smart object was found in this PSD. A mockup PSD has its design areas as smart objects." : `No smart object named "${DESIGN}…" was found.`);
+  }
+  if (base && Math.abs(base.width / base.height - size[0] / size[1]) > 0.01) problems.push(`The scene picture (${base.width}×${base.height}) isn't the PSD's shape (${size[0]}×${size[1]}).`);
 
   const k = KIT_WIDTH / size[0];
   const kw = pyRound(size[0] * k);
   const kh = pyRound(size[1] * k);
   const files = [];
-  files.push({ name: "base.jpg", canvas: resized(base, kw, kh, makeCanvas), type: "jpeg" });
+  if (base) files.push({ name: "base.jpg", canvas: resized(base, kw, kh, makeCanvas), type: "jpeg" });
+  else {
+    step("Drawing the scene");
+    await pause();
+    files.push({ name: "base.jpg", canvas: sceneBelow(psd, slots[0]?.layer, k, kw, kh, makeCanvas), type: "jpeg" });
+  }
 
   const designs = [];
   const designId = {};
@@ -274,7 +370,7 @@ export async function buildKit({ psdBytes, base, makeCanvas, step = () => {} }) 
     if (s.name.startsWith(DESIGN)) {
       const sample = sampleOf(psd, s.layer, makeCanvas);
       if (sample) files.push({ name: `d${designId[name]}-sample.png`, canvas: sample, type: "png" });
-      else problems.push(`"${s.name}" has no demo design inside to use as its sample.`);
+      else if (!custom) problems.push(`"${s.name}" has no demo design inside to use as its sample.`);
     }
     kitSlots.push({
       name: s.name,

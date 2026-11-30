@@ -93,3 +93,19 @@ test("visible Occluder pixel layers are found, in groups too", () => {
   ] });
   assert.deepEqual(occluders.map((o) => o.name), ["Occluder - handle", "Occluder - straw"]);
 });
+
+test("a person's own PSD: every visible smart object is a design area, named after its layer", () => {
+  const { slots, occluders } = readLayers({ children: [
+    layer("Background"),
+    layer("Place your design", { placedLayer: placed() }),
+    layer("Shadows", { clipping: true, blendMode: "multiply" }),
+    layer("Place your design", { placedLayer: placed() }),
+    layer("Old version", { hidden: true, placedLayer: placed() }),
+    layer("Hidden group", { hidden: true, children: [layer("Inside", { placedLayer: placed() })] }),
+    layer("", { placedLayer: placed() }),
+    layer("Occluder - cup"),
+  ] }, { custom: true });
+  assert.deepEqual(slots.map((s) => s.name), ["Your Design - Place your design", "Your Design - Place your design (2)", "Your Design - Area 3"]);
+  assert.deepEqual(slots[0].clips.map((c) => c.name), ["Shadows"]);
+  assert.equal(occluders.length, 0, "no occluders by name in someone else's PSD");
+});

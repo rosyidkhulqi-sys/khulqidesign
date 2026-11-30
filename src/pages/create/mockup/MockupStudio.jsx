@@ -140,8 +140,14 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], look:
       askLogin("download");
       return;
     }
+    // a mockup from the person's own PSD is Pro: a free account adds it to
+    // the design (whose download is then a draft), it isn't saved from here
+    if (mockup.custom && !canPremium) {
+      setError("A mockup from your own PSD downloads with Premium. Add it to your design to keep working on it.");
+      return;
+    }
     let images = kit.images;
-    if (mockup.premium && canPremium) {
+    if (mockup.premium && canPremium && !mockup.custom) {
       setBusy("Preparing the clean picture");
       try {
         const { url } = await signMockupBase(mockup.code);

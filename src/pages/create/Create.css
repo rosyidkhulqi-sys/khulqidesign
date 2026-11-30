@@ -2695,3 +2695,6 @@
 .ms-eye:hover { background: rgba(255, 255, 255, 0.08); }
 .ms-layer.is-off .ms-eye { color: #6f7378; }
 .ms-layers .ms-link { align-self: flex-start; padding: 0; font-size: 12px; }
+/* Elements → Mockups: the Pro PSD box carries the Premium crown in its corner */
+.cp-upload { position: relative; }
+.cp-upload .cp-crown { top: 50%; right: 10px; transform: translateY(-50%); }
