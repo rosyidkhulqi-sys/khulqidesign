@@ -154,6 +154,7 @@ function ElementUpload({ onPublished }) {
     onPublished?.();
   };
 
+  const failedCount = items.filter((it) => it.status === "failed").length;
   const ready = items.filter((it) => it.status === "ready" || (it.status === "failed" && it.format)).length;
 
   return (
@@ -201,6 +202,12 @@ function ElementUpload({ onPublished }) {
             <UploadProgress run={run} items={items}>
               <span>{items.length} {items.length === 1 ? "file" : "files"}</span>
             </UploadProgress>
+            {failedCount > 0 && (
+              <button onClick={() => setItems((l) => l.filter((it) => it.status !== "failed"))} disabled={publishing}>
+                Remove failed ({failedCount})
+              </button>
+            )}
+            <button onClick={() => setItems([])} disabled={publishing}>Clear all</button>
             <button className="ad-primary" onClick={publishAll} disabled={publishing || ready === 0}>
               {publishing ? "Publishing…" : `Publish ${ready}`}
             </button>
