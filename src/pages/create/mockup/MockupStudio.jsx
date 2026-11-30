@@ -30,6 +30,21 @@ function shrink(canvas, maxSide, type = "image/webp", quality = 0.9) {
   return c.toDataURL(type, quality);
 }
 
+// an area's placed picture, kept for its placing: each area's placing is a
+// new object when it changes, so the areas left alone are reused as they are
+const fits = new WeakMap();
+function fittedOnce(src, content, at = PLACED) {
+  const was = fits.get(at);
+  if (was && was.src === src) return was.canvas;
+  const canvas = fitted(src, content, at);
+  fits.set(at, { src, canvas });
+  return canvas;
+}
+
+// the warp grid while a slider moves (the full one is 24): about nine times
+// lighter, and still follows a curved label closely
+const DRAFT_GRID = 8;
+
 // fill: a picture (data URL) put on every design area when the Studio opens
 // ("Put on a mockup" from the dock: the selected logo or the open page)
 export default function MockupStudio({ mockup, designs: savedDesigns = [], look: savedLook = null, fill = null, pages = [], board, onAdd, onClose, onKeep, user, canPremium = false, editing = false }) {
@@ -39,10 +54,12 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], look:
   // and where it sits (size and offset)
   const [sources, setSources] = useState([]);
   const [placed, setPlaced] = useState([]);
-  const designs = useMemo(
-    () => (kit ? sources.map((src, n) => (src ? fitted(src, kit.kit.designs[n].content, placed[n]) : null)) : []),
-    [kit, sources, placed],
-  );
+  // each area's picture as placed; only the area that changed is drawn
+  // again (a slider moves one area at a time)
+  const designs = useMemo(() => {
+    if (!kit) return [];
+    return sources.map((src, n) => (src ? fittedOnce(src, kit.kit.designs[n].content, placed[n]) : null));
+  }, [kit, sources, placed]);
   const [busy, setBusy] = useState(null);
   // the layers as set here: Shading, Gloss, reflections, objects in front
   const [look, setLook] = useState(savedLook);
@@ -69,14 +86,28 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], look:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mockup.code]);
 
-  // drawn again whenever a design changes
+  // drawn again whenever a design or layer changes: light (a coarse warp
+  // grid, once a frame) while a slider moves, then in full a moment after
+  const frame = useRef(0);
+  const settle = useRef(0);
   useEffect(() => {
     if (!kit || !preview.current) return;
-    const out = renderMockup({ kit: tunedKit(kit.kit, look), images: kit.images, designs, makeCanvas });
-    const c = preview.current;
-    c.width = out.width;
-    c.height = out.height;
-    c.getContext("2d").drawImage(out, 0, 0);
+    const draw = (grid) => {
+      const c = preview.current;
+      if (!c) return;
+      const out = renderMockup({ kit: tunedKit(kit.kit, look), images: kit.images, designs, makeCanvas, grid });
+      if (c.width !== out.width || c.height !== out.height) {
+        c.width = out.width;
+        c.height = out.height;
+      }
+      c.getContext("2d").drawImage(out, 0, 0);
+    };
+    frame.current = requestAnimationFrame(() => draw(DRAFT_GRID));
+    settle.current = setTimeout(() => draw(undefined), 200);
+    return () => {
+      cancelAnimationFrame(frame.current);
+      clearTimeout(settle.current);
+    };
   }, [kit, designs, look]);
 
   // a new picture on area n starts fitted whole and centered
