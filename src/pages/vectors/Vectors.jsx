@@ -10,6 +10,7 @@ import { useAssetUrl } from "../../lib/useAssetUrl";
 import { VECTOR_CATEGORY_OPTIONS, vectorCategoryLabel, vectorCategoryStorageValues } from "../../data/vectorCategories";
 import SkeletonCards from "../../components/SkeletonCards";
 import LibrarySwitch from "../../components/LibrarySwitch";
+import MasonryColumns from "../../components/MasonryColumns";
 
 const formats = ["EPS", "AI", "SVG", "PNG", "JPG"];
 
@@ -247,10 +248,15 @@ function Vectors({ setPage, initialSearch = "", user = null }) {
 
       {catalogError && <p className="no-results" role="alert">{catalogError}</p>}
 
-      {/* GRID */}
-      <div className="vector-grid is-bare">
-        {catalogLoading ? <SkeletonCards count={12} cardClass="vector-card" ratios={["4 / 3", "3 / 4", "16 / 9", "1 / 1"]} /> : items.length > 0 ? (
-          items.map((v) => (
+      {/* GRID: filled row by row (MasonryColumns), as Photos and Mockups, so a
+          short list never leaves the last columns empty */}
+      {!catalogLoading && items.length > 0 ? (
+        <MasonryColumns
+          items={items}
+          className="vector-grid is-bare"
+          ratio={(v) => (v.artboard?.[0] ? v.artboard[1] / v.artboard[0] : 1)}
+        >
+          {(v) => (
             <div
               className="vector-card"
               key={v.code ?? v.id}
@@ -280,8 +286,11 @@ function Vectors({ setPage, initialSearch = "", user = null }) {
               {/* no caption under the picture, as on Adobe Stock and Shutterstock:
                   the grid is pictures only; the title is the alt text and opens with the card */}
             </div>
-          ))
-        ) : (
+          )}
+        </MasonryColumns>
+      ) : (
+        <div className="vector-grid is-bare">
+          {catalogLoading ? <SkeletonCards count={12} cardClass="vector-card" ratios={["4 / 3", "3 / 4", "16 / 9", "1 / 1"]} /> : (
           <div className="no-results">
             <h3>No vectors found</h3>
             <p>Try another search or filter.</p>
@@ -291,8 +300,9 @@ function Vectors({ setPage, initialSearch = "", user = null }) {
               </button>
             )}
           </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       {/* PAGINATION */}
       <div className="pagination">
