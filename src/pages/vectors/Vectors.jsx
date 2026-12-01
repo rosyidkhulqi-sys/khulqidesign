@@ -235,7 +235,7 @@ function Vectors({ setPage, initialSearch = "", user = null }) {
         <MasonryColumns
           items={items}
           className="vector-grid is-bare"
-          ratio={(v) => (v.artboard?.[0] ? v.artboard[1] / v.artboard[0] : 1)}
+          ratio={(v) => (v.preview?.[0] ? v.preview[1] / v.preview[0] : 1)}
         >
           {(v) => (
             <div
@@ -247,8 +247,10 @@ function Vectors({ setPage, initialSearch = "", user = null }) {
               onClick={() => setSelected(v)}
               onKeyDown={(e) => e.key === "Enter" && setSelected(v)}
             >
-              {/* the real shape of the artwork, so nothing is cropped */}
-              <div className="vector-thumb" style={{ aspectRatio: `${v.artboard[0]} / ${v.artboard[1]}` }}>
+              {/* the shape of the picture shown (the JPG preview), so nothing is
+                  cropped: an EPS artboard can differ from it (a tall artboard
+                  around a wide picture), and any shape works, not only 1:1 or 16:9 */}
+              <div className="vector-thumb" style={{ aspectRatio: `${v.preview[0]} / ${v.preview[1]}` }}>
                 <img src={v.image} alt={v.title} loading="lazy" />
                 <span className={`vector-badge ${v.license}`}>
                   {v.license === "free" ? "Free" : "Premium"}
