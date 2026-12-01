@@ -22,7 +22,7 @@ import UploadProgress from "./UploadProgress";
 import useUploadRun from "./useUploadRun";
 
 // vectors published at the same time (EPS files are big)
-const VECTORS_AT_ONCE = 3;
+const VECTORS_AT_ONCE = 5;
 
 const TABS = [
   ["vector", "Vectors", "EPS + JPG pairs"],
@@ -133,7 +133,7 @@ function Admin({ user, setPage }) {
       return;
     }
     setBatchError(null);
-    // three vectors at a time (their EPS files are big), and the tab stays
+    // five vectors at a time (each sends its four files at once), and the tab stays
     // alive in the background while they go up
     const queue = items.filter((it) => it.status === "ready" || it.status === "error");
     await pool(queue, VECTORS_AT_ONCE, async (item) => {
