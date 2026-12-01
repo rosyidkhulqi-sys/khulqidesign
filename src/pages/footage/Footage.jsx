@@ -6,6 +6,8 @@ import Breadcrumb from "../../components/Breadcrumb";
 import AiSearchButton from "../../components/AiSearchButton";
 import { ToolGlyph } from "../../components/IconControls";
 import { fetchAssetByCode, searchCatalog, toClip } from "../../lib/catalog";
+import { useCatalogPages } from "../../lib/useCatalogPages";
+import Pager from "../../components/Pager";
 import { useAssetUrl } from "../../lib/useAssetUrl";
 import SkeletonCards from "../../components/SkeletonCards";
 import LibrarySwitch from "../../components/LibrarySwitch";
@@ -162,13 +164,7 @@ function Footage({ setPage, initialSearch = "", user = null }) {
   useAssetUrl("footage", selected, setSelected, (code) =>
     fetchAssetByCode("footage", code).then((row) => row && toClip(row)));
   // the page of clips the database found, and how many there are in all
-  const [items, setItems] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [catalogError, setCatalogError] = useState(null);
-  const [related, setRelated] = useState([]);
-
-  const perPage = 24;
+    const [related, setRelated] = useState([]);
 
   const reset = (setter) => (e) => {
     setter(e.target.value);
@@ -178,42 +174,33 @@ function Footage({ setPage, initialSearch = "", user = null }) {
   // asks the database again whenever the search, a filter or the page
   // changes; waits a moment while typing. Durations and frame rates are
   // rounded on the cards, so the ranges here match what people see.
-  useEffect(() => {
-    let alive = true;
-    const timer = setTimeout(() => {
-      searchCatalog("footage", {
-        text: search,
-        kindWords: ["footage", "video", "videos", "clip", "clips"],
-        sort,
-        page: currentPage,
-        perPage,
-        narrow: (query) => {
-          if (resolution === "4K") query = query.or("width.gte.3840,height.gte.3840");
-          if (resolution === "HD") query = query.lt("width", 3840).lt("height", 3840);
-          if (fps !== "all") query = query.gte("fps", Number(fps) - 0.5).lt("fps", Number(fps) + 0.5);
-          if (duration === "short") query = query.lt("duration_s", 9.5);
-          if (duration === "medium") query = query.gte("duration_s", 9.5).lt("duration_s", 30.5);
-          if (duration === "long") query = query.gte("duration_s", 30.5);
-          if (orientation !== "all") query = query.eq("orientation", orientation);
-          if (license !== "all") query = query.eq("license", license);
-          if (ai !== "all") query = query.eq("ai_generated", ai === "only");
-          return query;
-        },
-      })
-        .then(({ rows, total: count }) => {
-          if (!alive) return;
-          setItems(rows.map(toClip));
-          setTotal(count);
-          setCatalogError(null);
-        })
-        .catch((error) => alive && setCatalogError(error.message || "Footage could not be loaded."))
-        .finally(() => alive && setCatalogLoading(false));
-    }, search ? 250 : 0);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [search, resolution, fps, duration, orientation, license, ai, sort, currentPage]);
+  // this page, arriving a chunk at a time as it's scrolled
+  const { items, total, loading: catalogLoading, error: catalogError, hasMore, loadingMore, sentinel, totalPages } = useCatalogPages(
+    (page, perPage) => searchCatalog("footage", {
+      text: search,
+      kindWords: ["footage", "video", "videos", "clip", "clips"],
+      sort,
+      page,
+      perPage,
+      narrow: (query) => {
+        if (resolution === "4K") query = query.or("width.gte.3840,height.gte.3840");
+        if (resolution === "HD") query = query.lt("width", 3840).lt("height", 3840);
+        if (fps !== "all") query = query.gte("fps", Number(fps) - 0.5).lt("fps", Number(fps) + 0.5);
+        if (duration === "short") query = query.lt("duration_s", 9.5);
+        if (duration === "medium") query = query.gte("duration_s", 9.5).lt("duration_s", 30.5);
+        if (duration === "long") query = query.gte("duration_s", 30.5);
+        if (orientation !== "all") query = query.eq("orientation", orientation);
+        if (license !== "all") query = query.eq("license", license);
+        if (ai !== "all") query = query.eq("ai_generated", ai === "only");
+        return query;
+      },
+    })
+      .then(({ rows, total: count }) => ({ items: rows.map(toClip), total: count }))
+      .catch((e) => { throw new Error(e.message || "Footage could not be loaded."); }),
+    JSON.stringify([search, resolution, fps, duration, orientation, license, ai, sort]),
+    currentPage,
+    search ? 250 : 0,
+  );
 
   // more from the same category, for the detail view
   useEffect(() => {
@@ -226,8 +213,6 @@ function Footage({ setPage, initialSearch = "", user = null }) {
       alive = false;
     };
   }, [selected]);
-
-  const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   const clearFilters = () => {
     setResolution("all");
@@ -361,34 +346,8 @@ function Footage({ setPage, initialSearch = "", user = null }) {
         )}
       </div>
 
-      {/* PAGINATION */}
-      <div className="pagination">
-        <button
-          className="page-arrow"
-          onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-          disabled={currentPage === 1}
-        >
-          ‹
-        </button>
-        {Array.from({ length: totalPages }, (_, i) => i + 1)
-          .slice(Math.max(0, currentPage - 3), Math.min(totalPages, currentPage + 2))
-          .map((p) => (
-            <button
-              key={p}
-              className={`page-number ${currentPage === p ? "active" : ""}`}
-              onClick={() => setCurrentPage(p)}
-            >
-              {p}
-            </button>
-          ))}
-        <button
-          className="page-arrow"
-          onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-          disabled={currentPage === totalPages}
-        >
-          ›
-        </button>
-      </div>
+      <Pager currentPage={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+             hasMore={hasMore} loadingMore={loadingMore} sentinel={sentinel} />
 
       {selected && (
         <AssetModal

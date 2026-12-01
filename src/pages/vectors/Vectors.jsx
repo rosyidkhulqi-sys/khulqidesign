@@ -11,6 +11,8 @@ import { VECTOR_CATEGORY_OPTIONS, vectorCategoryLabel, vectorCategoryStorageValu
 import SkeletonCards from "../../components/SkeletonCards";
 import LibrarySwitch from "../../components/LibrarySwitch";
 import MasonryColumns from "../../components/MasonryColumns";
+import Pager from "../../components/Pager";
+import { useCatalogPages } from "../../lib/useCatalogPages";
 
 const formats = ["EPS", "AI", "SVG", "PNG", "JPG"];
 
@@ -78,54 +80,34 @@ function Vectors({ setPage, initialSearch = "", user = null }) {
   // the open vector has its own address (shareable, and listed for search engines)
   useAssetUrl("vectors", selected, setSelected, (code) =>
     fetchAssetByCode("vector", code).then((row) => row && toVector(row)));
-  // the page of vectors the database found, and how many there are in all
-  const [items, setItems] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [catalogError, setCatalogError] = useState(null);
   const [related, setRelated] = useState([]);
 
-  const perPage = 24;
+  // this page of vectors, arriving a chunk at a time as it's scrolled
+  const { items, total, loading: catalogLoading, error: catalogError, hasMore, loadingMore, sentinel, totalPages } = useCatalogPages(
+    (page, perPage) => searchCatalog("vector", {
+      text: search,
+      kindWords: ["vector", "vectors"],
+      sort,
+      page,
+      perPage,
+      narrow: (query) => {
+        if (format !== "all") query = query.contains("files", [{ format }]);
+        if (license !== "all") query = query.eq("license", license);
+        if (orientation !== "all") query = query.eq("orientation", orientation);
+        if (category !== "all") query = query.in("category", vectorCategoryStorageValues(category));
+        if (ai !== "all") query = query.eq("ai_generated", ai === "only");
+        return query;
+      },
+    }).then(({ rows, total: count }) => ({ items: rows.map(toVector), total: count })),
+    JSON.stringify([search, format, license, orientation, category, ai, sort]),
+    currentPage,
+    search ? 250 : 0,
+  );
 
   const reset = (setter) => (e) => {
     setter(e.target.value);
     setCurrentPage(1);
   };
-
-  // asks the database again whenever the search, a filter or the page
-  // changes; waits a moment while typing
-  useEffect(() => {
-    let alive = true;
-    const timer = setTimeout(() => {
-      searchCatalog("vector", {
-        text: search,
-        kindWords: ["vector", "vectors"],
-        sort,
-        page: currentPage,
-        perPage,
-        narrow: (query) => {
-          if (format !== "all") query = query.contains("files", [{ format }]);
-          if (license !== "all") query = query.eq("license", license);
-          if (orientation !== "all") query = query.eq("orientation", orientation);
-          if (category !== "all") query = query.in("category", vectorCategoryStorageValues(category));
-          if (ai !== "all") query = query.eq("ai_generated", ai === "only");
-          return query;
-        },
-      })
-        .then(({ rows, total: count }) => {
-          if (!alive) return;
-          setItems(rows.map(toVector));
-          setTotal(count);
-          setCatalogError(null);
-        })
-        .catch((error) => alive && setCatalogError(error.message || "Vectors could not be loaded."))
-        .finally(() => alive && setCatalogLoading(false));
-    }, search ? 250 : 0);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [search, format, license, orientation, category, ai, sort, currentPage]);
 
   // more from the same category, for the detail view
   useEffect(() => {
@@ -142,7 +124,6 @@ function Vectors({ setPage, initialSearch = "", user = null }) {
     };
   }, [selected]);
 
-  const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   const clearFilters = () => {
     setFormat("all");
@@ -304,34 +285,8 @@ function Vectors({ setPage, initialSearch = "", user = null }) {
         </div>
       )}
 
-      {/* PAGINATION */}
-      <div className="pagination">
-        <button
-          className="page-arrow"
-          onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-          disabled={currentPage === 1}
-        >
-          ‹
-        </button>
-        {Array.from({ length: totalPages }, (_, i) => i + 1)
-          .slice(Math.max(0, currentPage - 3), Math.min(totalPages, currentPage + 2))
-          .map((p) => (
-            <button
-              key={p}
-              className={`page-number ${currentPage === p ? "active" : ""}`}
-              onClick={() => setCurrentPage(p)}
-            >
-              {p}
-            </button>
-          ))}
-        <button
-          className="page-arrow"
-          onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-          disabled={currentPage === totalPages}
-        >
-          ›
-        </button>
-      </div>
+      <Pager currentPage={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+             hasMore={hasMore} loadingMore={loadingMore} sentinel={sentinel} />
 
       {selected && (
         <AssetModal

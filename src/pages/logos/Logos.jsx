@@ -9,6 +9,8 @@ import AiSearchButton from "../../components/AiSearchButton";
 import LogoModal from "./LogoModal";
 import { industries, industryName, logoStyles } from "../../data/logosData";
 import { fetchAssetByCode, searchCatalog, toLogo } from "../../lib/catalog";
+import { useCatalogPages } from "../../lib/useCatalogPages";
+import Pager from "../../components/Pager";
 import { useAssetUrl } from "../../lib/useAssetUrl";
 import SkeletonCards from "../../components/SkeletonCards";
 import { supabase } from "../../lib/supabaseClient";
@@ -65,30 +67,24 @@ function Logos({ setPage, initialSearch = "", user = null }) {
   useAssetUrl("logos", selected, setSelected, (code) =>
     fetchAssetByCode("logo", code).then((row) => row && toLogo(row)));
   // the page of logos the database found, and how many there are in all
-  const [items, setItems] = useState([]);
-  // the first answer from the catalog hasn't come yet
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [total, setTotal] = useState(0);
   const [related, setRelated] = useState([]);
-
-  const perPage = 24;
 
   const reset = (setter) => (e) => {
     setter(e.target.value);
     setCurrentPage(1);
   };
 
-  // asks the database again whenever the search, a filter or the page
-  // changes; a logo's code (KD-LG-…) finds that logo
-  useEffect(() => {
-    let alive = true;
-    const code = search.trim().match(/^kd-?lg-?\d+$/i);
-    const timer = setTimeout(() => {
-      searchCatalog("logo", {
+  // this page of logos, arriving a chunk at a time as it's scrolled; a
+  // logo's code (KD-LG-…) finds that logo. If the catalogue can't be reached
+  // the page shows its empty state.
+  const { items, total, loading: catalogLoading, hasMore, loadingMore, sentinel, totalPages } = useCatalogPages(
+    (page, perPage) => {
+      const code = search.trim().match(/^kd-?lg-?\d+$/i);
+      return searchCatalog("logo", {
         text: code ? "" : search,
         kindWords: ["logo", "logos"],
         sort,
-        page: currentPage,
+        page,
         perPage,
         narrow: (query) => {
           if (code) query = query.ilike("code", `%${search.trim().replace(/[^a-z0-9-]/gi, "")}%`);
@@ -98,22 +94,12 @@ function Logos({ setPage, initialSearch = "", user = null }) {
           if (hideSold) query = query.is("sold_at", null);
           return query;
         },
-      })
-        .then(({ rows, total: count }) => {
-          if (!alive) return;
-          setItems(rows.map(toLogo));
-          setTotal(count);
-        })
-        .catch(() => {
-          /* the page shows its empty state if the catalogue can't be reached */
-        })
-        .finally(() => alive && setCatalogLoading(false));
-    }, search ? 250 : 0);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [search, license, industry, style, hideSold, sort, currentPage]);
+      }).then(({ rows, total: count }) => ({ items: rows.map(toLogo), total: count }));
+    },
+    JSON.stringify([search, license, industry, style, hideSold, sort]),
+    currentPage,
+    search ? 250 : 0,
+  );
 
   // the same industry first, then the same style from other industries
   useEffect(() => {
@@ -133,8 +119,6 @@ function Logos({ setPage, initialSearch = "", user = null }) {
       alive = false;
     };
   }, [selected]);
-
-  const totalPages = Math.max(1, Math.ceil(total / perPage));
 
   const clearFilters = () => {
     setLicense("all");
@@ -277,34 +261,8 @@ function Logos({ setPage, initialSearch = "", user = null }) {
         )}
       </div>
 
-      {/* PAGINATION */}
-      <div className="pagination">
-        <button
-          className="page-arrow"
-          onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-          disabled={currentPage === 1}
-        >
-          ‹
-        </button>
-        {Array.from({ length: totalPages }, (_, i) => i + 1)
-          .slice(Math.max(0, currentPage - 3), Math.min(totalPages, currentPage + 2))
-          .map((p) => (
-            <button
-              key={p}
-              className={`page-number ${currentPage === p ? "active" : ""}`}
-              onClick={() => setCurrentPage(p)}
-            >
-              {p}
-            </button>
-          ))}
-        <button
-          className="page-arrow"
-          onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-          disabled={currentPage === totalPages}
-        >
-          ›
-        </button>
-      </div>
+      <Pager currentPage={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+             hasMore={hasMore} loadingMore={loadingMore} sentinel={sentinel} />
 
       {selected && (
         <LogoModal

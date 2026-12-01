@@ -8,6 +8,8 @@ import AiSearchButton from "../../components/AiSearchButton";
 import { matchesSearch } from "../../lib/search";
 import SkeletonCards from "../../components/SkeletonCards";
 import LibrarySwitch from "../../components/LibrarySwitch";
+import { useRevealPages } from "../../lib/useCatalogPages";
+import Pager from "../../components/Pager";
 
 // the width in pixels of a template picture made `longSide` on its longer edge
 const pxWide = (t, longSide) => Math.round(t.w * Math.min(1, longSide / Math.max(t.w, t.h)));
@@ -39,7 +41,8 @@ function Templates({ setPage, onCustomize, initialSearch = "" }) {
   const allTemplates = published;
   const templateCategories = [...new Set(published.map((t) => t.category))];
 
-  const perPage = 24;
+  // a page of 96, 24 more each time the end of the grid nears the screen
+  const perPage = 96;
 
   const reset = (setter) => (e) => {
     setter(e.target.value);
@@ -57,8 +60,8 @@ function Templates({ setPage, onCustomize, initialSearch = "" }) {
       sort === "popular" ? b.downloads - a.downloads : b.id - a.id
     );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
-  const items = filtered.slice((currentPage - 1) * perPage, currentPage * perPage);
+  const { items, hasMore, sentinel, totalPages } = useRevealPages(
+    filtered, JSON.stringify([search, category, orientation, license, sort]), currentPage, perPage, 24);
 
   const clearFilters = () => {
     setCategory("all");
@@ -183,34 +186,8 @@ function Templates({ setPage, onCustomize, initialSearch = "" }) {
         )}
       </div>
 
-      {/* PAGINATION */}
-      <div className="pagination">
-        <button
-          className="page-arrow"
-          onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-          disabled={currentPage === 1}
-        >
-          ‹
-        </button>
-        {Array.from({ length: totalPages }, (_, i) => i + 1)
-          .slice(Math.max(0, currentPage - 3), Math.min(totalPages, currentPage + 2))
-          .map((p) => (
-            <button
-              key={p}
-              className={`page-number ${currentPage === p ? "active" : ""}`}
-              onClick={() => setCurrentPage(p)}
-            >
-              {p}
-            </button>
-          ))}
-        <button
-          className="page-arrow"
-          onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-          disabled={currentPage === totalPages}
-        >
-          ›
-        </button>
-      </div>
+      <Pager currentPage={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+             hasMore={hasMore} sentinel={sentinel} />
     </section>
   );
 }

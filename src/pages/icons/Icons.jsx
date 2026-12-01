@@ -8,6 +8,8 @@ import AiSearchButton from "../../components/AiSearchButton";
 import IconModal from "../../components/IconModal";
 import IconSetView, { SetCard } from "./IconSets";
 import { fetchAssetByCode, fetchIconCatalog, toIcon } from "../../lib/catalog";
+import { useRevealPages } from "../../lib/useCatalogPages";
+import Pager from "../../components/Pager";
 import { useAssetUrl } from "../../lib/useAssetUrl";
 import { SET_CODE, assetCodeOf, setPath, showView } from "../../lib/router";
 import { matchesSearch } from "../../lib/search";
@@ -81,7 +83,11 @@ function Icons({ setPage, initialSearch = "", user = null, onAnimate }) {
     };
   }, [uploaded]);
 
-  const itemsPerPage = 40;
+  // a page holds 240 icons, as Iconscout keeps going: 60 show at first and
+  // 60 more each time the end of the grid nears the screen, so the page
+  // stays light however many there are
+  const ICONS_PER_PAGE = 240;
+  const ICONS_STEP = 60;
   const showSets = type === "set";
 
   const q = search.toLowerCase();
@@ -122,14 +128,8 @@ function Icons({ setPage, initialSearch = "", user = null, onAnimate }) {
   );
 
   // pages follow the filtered results, not the whole library
-  const totalPages = Math.max(1, Math.ceil(filteredIcons.length / itemsPerPage));
-
-  const pageStart = (currentPage - 1) * itemsPerPage;
-
-  const currentIcons = filteredIcons.slice(
-    pageStart,
-    pageStart + itemsPerPage
-  );
+  const { items: currentIcons, hasMore, sentinel, totalPages } = useRevealPages(
+    filteredIcons, JSON.stringify([search, category, style, price, sort]), currentPage, ICONS_PER_PAGE, ICONS_STEP);
 
   // every filter change starts again from page 1
   const pick = (setter) => (e) => {
@@ -432,34 +432,8 @@ function Icons({ setPage, initialSearch = "", user = null, onAnimate }) {
             )}
           </div>
 
-          {/* PAGINATION */}
-          <div className="pagination">
-            <button
-              className="page-arrow"
-              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-              disabled={currentPage === 1}
-            >
-              ‹
-            </button>
-            {Array.from({ length: totalPages }, (_, index) => index + 1)
-              .slice(Math.max(0, currentPage - 3), Math.min(totalPages, currentPage + 2))
-              .map((page) => (
-                <button
-                  key={page}
-                  className={`page-number ${currentPage === page ? "active" : ""}`}
-                  onClick={() => setCurrentPage(page)}
-                >
-                  {page}
-                </button>
-              ))}
-            <button
-              className="page-arrow"
-              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage === totalPages}
-            >
-              ›
-            </button>
-          </div>
+          <Pager currentPage={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+                 hasMore={hasMore} sentinel={sentinel} />
         </>
       )}
 

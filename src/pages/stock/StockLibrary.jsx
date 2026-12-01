@@ -9,6 +9,8 @@ import AiSearchButton from "../../components/AiSearchButton";
 import { ToolGlyph } from "../../components/IconControls";
 import SkeletonCards from "../../components/SkeletonCards";
 import { fetchAssetByCode, searchCatalog, toStock } from "../../lib/catalog";
+import { useCatalogPages } from "../../lib/useCatalogPages";
+import Pager from "../../components/Pager";
 import { useAssetUrl } from "../../lib/useAssetUrl";
 import { categoryOfPath, showCategory } from "../../lib/router";
 import { stockCategoryLabel } from "../../data/stockCategories";
@@ -17,7 +19,6 @@ import LibrarySwitch from "../../components/LibrarySwitch";
 import MasonryColumns from "../../components/MasonryColumns";
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-const PER_PAGE = 24;
 
 // config: { type, page, title, noun: [one, many], kindWords, placeholder,
 //   aiExample, categories: [[id, label]], options(asset), specs(asset),
@@ -44,10 +45,6 @@ function StockLibrary({ config, setPage, initialSearch = "", user = null }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [selected, setSelected] = useState(null);
   useAssetUrl(page, selected, setSelected, (code) => fetchAssetByCode(type, code).then((row) => row && toStock(row)));
-  const [items, setItems] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [related, setRelated] = useState([]);
 
   const reset = (setter) => (e) => {
@@ -55,38 +52,29 @@ function StockLibrary({ config, setPage, initialSearch = "", user = null }) {
     setCurrentPage(1);
   };
 
-  useEffect(() => {
-    let alive = true;
-    const timer = setTimeout(() => {
-      searchCatalog(type, {
-        text: search,
-        kindWords,
-        sort,
-        page: currentPage,
-        perPage: PER_PAGE,
-        narrow: (query) => {
-          if (license !== "all") query = query.eq("license", license);
-          if (orientation !== "all") query = query.eq("orientation", orientation);
-          if (category !== "all") query = query.eq("category", category);
-          if (ai !== "all") query = query.eq("ai_generated", ai === "only");
-          if (usage !== "all") query = query.eq("editorial", usage === "editorial");
-          return query;
-        },
-      })
-        .then(({ rows, total: count }) => {
-          if (!alive) return;
-          setItems(rows.map(toStock));
-          setTotal(count);
-          setError(null);
-        })
-        .catch((e) => alive && setError(e.message || `${title} could not be loaded.`))
-        .finally(() => alive && setLoading(false));
-    }, search ? 250 : 0);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [type, title, kindWords, search, license, orientation, category, ai, usage, sort, currentPage]);
+  // this page, arriving a chunk at a time as it's scrolled
+  const { items, total, loading, error, hasMore, loadingMore, sentinel, totalPages } = useCatalogPages(
+    (page, perPage) => searchCatalog(type, {
+      text: search,
+      kindWords,
+      sort,
+      page,
+      perPage,
+      narrow: (query) => {
+        if (license !== "all") query = query.eq("license", license);
+        if (orientation !== "all") query = query.eq("orientation", orientation);
+        if (category !== "all") query = query.eq("category", category);
+        if (ai !== "all") query = query.eq("ai_generated", ai === "only");
+        if (usage !== "all") query = query.eq("editorial", usage === "editorial");
+        return query;
+      },
+    })
+      .then(({ rows, total: count }) => ({ items: rows.map(toStock), total: count }))
+      .catch((e) => { throw new Error(e.message || `${title} could not be loaded.`); }),
+    JSON.stringify([type, search, license, orientation, category, ai, usage, sort]),
+    currentPage,
+    search ? 250 : 0,
+  );
 
   // more from the same category, for the asset view
   useEffect(() => {
@@ -100,7 +88,6 @@ function StockLibrary({ config, setPage, initialSearch = "", user = null }) {
     };
   }, [type, selected]);
 
-  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
   const hasFilter = license !== "all" || orientation !== "all" || category !== "all" || ai !== "all" || usage !== "all" || search;
   const clearFilters = () => {
     setLicense("all");
@@ -241,17 +228,8 @@ function StockLibrary({ config, setPage, initialSearch = "", user = null }) {
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="pagination">
-          <button className="page-arrow" onClick={() => setCurrentPage(Math.max(1, currentPage - 1))} disabled={currentPage === 1}>‹</button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1)
-            .slice(Math.max(0, currentPage - 3), Math.min(totalPages, currentPage + 2))
-            .map((p) => (
-              <button key={p} className={`page-number ${currentPage === p ? "active" : ""}`} onClick={() => setCurrentPage(p)}>{p}</button>
-            ))}
-          <button className="page-arrow" onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage === totalPages}>›</button>
-        </div>
-      )}
+      <Pager currentPage={currentPage} totalPages={totalPages} onPage={setCurrentPage}
+             hasMore={hasMore} loadingMore={loadingMore} sentinel={sentinel} />
 
       {selected && (
         <AssetModal
