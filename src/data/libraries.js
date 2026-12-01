@@ -9,7 +9,7 @@ export const libraries = [
   { page: "photos", title: "Photos", type: "photo", unit: ["photo", "photos"], images: ["/covers/menu-photos-1.jpg", "/covers/menu-photos-2.jpg", "/covers/menu-photos-3.jpg", "/covers/menu-photos-4.jpg"], badge: "New", blurb: "Full-size photographs, free and Premium" },
   { page: "logos", title: "Logos", type: "logo", unit: ["logo", "logos"], image: "/covers/logos.jpg", blurb: "Ready-made logos, up to exclusive" },
   { page: "templates", title: "Templates", type: "template", unit: ["template", "templates"], image: "/covers/menu-templates.jpg", blurb: "Posters, posts, decks, edit in Create" },
-  { page: "mockups", title: "Mockups", type: "mockup", unit: ["mockup", "mockups"], glyph: "mockup", tint: "#1D4E9E", badge: "New", blurb: "Layered PSD mockups with smart objects" },
+  { page: "mockups", title: "Mockups", type: "mockup", unit: ["mockup", "mockups"], image: "/covers/menu-mockups.jpg", badge: "New", blurb: "Layered PSD mockups with smart objects" },
   { page: "footage", title: "Footage", type: "footage", unit: ["clip", "clips"], image: "/covers/menu-footage.jpg", play: true, blurb: "4K motion backgrounds and loops" },
   { page: "fonts", title: "Fonts", type: "font", unit: ["font", "fonts"], image: "/covers/menu-fonts.jpg", badge: "New", blurb: "Our own typefaces, bought one by one" },
 ];
