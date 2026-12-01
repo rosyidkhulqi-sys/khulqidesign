@@ -315,7 +315,9 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
   const bgRequest = useRef(0);
   const [stage, setStage] = useState({ w: 800, h: 600 });
   const [zoomMode, setZoomMode] = useState("fit");
-  const [tab, setTab] = useState(draft ? "templates" : "elements");
+  // a mockup from its page (Edit in Create) opens the Studio over the design
+  const mockupDraft = draft?.mockup ?? null;
+  const [tab, setTab] = useState(draft && !mockupDraft ? "templates" : "elements");
   // the library panel can be hidden to give the canvas more room (remembered)
   const [panelOpen, setPanelOpen] = useState(() => {
     try {
@@ -3065,7 +3067,7 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       loadedRef.current = true;
       return;
     }
-    if (draft) {
+    if (draft && !mockupDraft) {
       await openTemplate(draft, false, true);
       clearDraft();
       loadedRef.current = true;
@@ -3084,6 +3086,10 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
     }
     resetHistory();
     loadedRef.current = true;
+    if (mockupDraft) {
+      clearDraft();
+      openMockup(mockupDraft);
+    }
   });
 
   /* ---------- canvas tools: pencil, shape, line, text ---------- */

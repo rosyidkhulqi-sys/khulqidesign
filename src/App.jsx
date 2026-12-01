@@ -180,7 +180,7 @@ function App() {
     ),
     mockups: (
       <Suspense fallback={null}>
-        <Mockups key={searchQuery} setPage={go} initialSearch={searchQuery} user={user} />
+        <Mockups key={searchQuery} setPage={go} initialSearch={searchQuery} user={user} onEditInCreate={(m) => customize({ mockup: { code: m.code, title: m.title, premium: m.license !== "free" } })} />
       </Suspense>
     ),
     fonts: (

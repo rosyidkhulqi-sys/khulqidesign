@@ -280,6 +280,8 @@
 }
 .asset-ai:hover:not(:disabled) { background: rgba(255, 255, 255, 0.05); }
 .asset-ai:disabled { cursor: default; color: #aeb3ba; }
+/* a short note at the button's right end */
+.asset-ai-note { margin-left: auto; color: #aeb3ba; font-size: 13px; }
 
 /* the Premium prompt sits between the buttons and the details */
 .asset-right .ie-upsell { margin: -10px 0 24px; }

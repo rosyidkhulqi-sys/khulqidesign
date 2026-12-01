@@ -138,6 +138,7 @@ function AssetModal({
   onSelect,
   onTag,
   onClose,
+  onEditInCreate = null,
 }) {
   const [choice, setChoice] = useState(0);
   const [licenseType, setLicenseType] = useState("standard");
@@ -363,6 +364,16 @@ function AssetModal({
                 <ToolGlyph name="heart" size={20} filled={liked} />
               </button>
             </div>
+
+            {/* a mockup with a kit: try a design on it in Create first, free,
+                as Freepik's mockup editor; the PSD stays the download */}
+            {onEditInCreate && (
+              <button className="asset-ai" onClick={() => onEditInCreate(asset)}>
+                <ToolGlyph name="edit" size={16} />
+                Edit in Create
+                <span className="asset-ai-note">Try your design, free</span>
+              </button>
+            )}
 
             {/* Image to video needs the AI backend; until that tool is built
                 the button only shows what's coming */}

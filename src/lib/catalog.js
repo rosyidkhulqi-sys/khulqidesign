@@ -223,6 +223,8 @@ export function toStock(row) {
     ai: Boolean(row.ai_generated),
     // editorial use only: articles and education, not advertising
     editorial: Boolean(row.editorial),
+    // a mockup that opens in Create's Mockup Studio (it has a kit)
+    hasKit: Boolean(row.has_kit),
     // fonts: a price per license tier, sold per item
     prices: row.prices ?? null,
     // several preview pictures, the cover first (fonts)

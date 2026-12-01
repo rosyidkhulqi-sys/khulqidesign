@@ -23,7 +23,7 @@ const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 // config: { type, page, title, noun: [one, many], kindWords, placeholder,
 //   aiExample, categories: [[id, label]], options(asset), specs(asset),
 //   empty: { title, text } }
-function StockLibrary({ config, setPage, initialSearch = "", user = null }) {
+function StockLibrary({ config, setPage, initialSearch = "", user = null, onEditInCreate = null }) {
   const { type, page, title, noun, kindWords, categories } = config;
   const [search, setSearch] = useState(initialSearch);
   const [license, setLicense] = useState("all");
@@ -254,6 +254,7 @@ function StockLibrary({ config, setPage, initialSearch = "", user = null }) {
           }}
           onSelect={setSelected}
           onTag={searchTag}
+          onEditInCreate={onEditInCreate && selected.hasKit ? onEditInCreate : null}
           onClose={() => setSelected(null)}
         />
       )}

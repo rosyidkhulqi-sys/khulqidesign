@@ -85,6 +85,13 @@ const glyphs = {
   heart: (
     <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
   ),
+  // a pencil over a line: edit
+  edit: (
+    <>
+      <path d="M4 20h16" />
+      <path d="M14.5 5.5l3 3L9 17H6v-3z" />
+    </>
+  ),
   play: <path d="M8 5.5v13l10-6.5z" />,
   plus: <path d="M12 5v14M5 12h14" />,
 };
