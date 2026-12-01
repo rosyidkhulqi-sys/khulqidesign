@@ -77,13 +77,23 @@ function ElementUpload({ onPublished }) {
   const update = (base, patch) => setItems((list) => list.map((it) => (it.base === base ? { ...it, ...patch } : it)));
 
   const addFiles = async (fileList) => {
-    // a file that couldn't be read can be dropped again: its row is replaced
-    const known = new Set(items.filter((it) => it.format || it.status !== "failed").map((it) => it.base));
+    // dropping a file again replaces its row when it was revised since (or
+    // couldn't be read); the same file again, or one going up, is left alone
+    const known = new Map(items.map((it) => [it.base, it]));
+    const keep = (f) => {
+      const it = known.get(f.name);
+      if (!it) return true;
+      if (it.status === "uploading" || it.status === "done") return false;
+      const unread = it.status === "failed" && !it.format;
+      return unread || it.originalSize !== f.size || it.originalModified !== f.lastModified;
+    };
     const fresh = [...fileList]
-      .filter((f) => isElementFile(f) && !known.has(f.name))
+      .filter((f) => isElementFile(f) && keep(f))
       .map((file) => ({
         base: file.name,
         file,
+        originalSize: file.size,
+        originalModified: file.lastModified,
         thumb: null,
         title: "",
         format: "",
