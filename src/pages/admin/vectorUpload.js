@@ -233,7 +233,7 @@ async function gzipped(file) {
 
 // Upload one pair and publish it. onStep(label, progress 0..1) drives the UI.
 export async function publishVector(item, onStep) {
-  const images = await makeImages(item.jpg, item.license === "premium");
+  const images = await makeImages(item.jpg, item.license !== "free");
   const artboard = (await readArtboard(item.eps)) ?? [images.width, images.height];
   const [w, h] = artboard;
   // the originals are stored compressed ("….eps.gz"); a browser without
@@ -284,11 +284,14 @@ export async function publishVector(item, onStep) {
       description: item.description || null,
       keywords: item.keywords,
       category: item.category,
-      license: item.license,
+      // Editorial is sold as Premium, for editorial use only (news, articles,
+      // education), as with photos
+      license: item.license === "editorial" ? "premium" : item.license,
+      editorial: item.license === "editorial",
       // made with generative AI (read from the JPG's metadata, or ticked)
       ai_generated: Boolean(item.aiGenerated),
       // ticked as a clean background: offered in Create's Background tab too
-      use_in_create: item.category === "background-texture" && Boolean(item.useInCreate),
+      use_in_create: item.category === "background-texture" && item.license !== "editorial" && Boolean(item.useInCreate),
       thumb_key: steps[2].key,
       preview_key: steps[3].key,
       files: [

@@ -173,7 +173,7 @@ export function ManageAssetRows({ type = "vector", refreshKey, batchId = null, e
     }
     const changes = {
       license: choice === "editorial" ? "premium" : choice,
-      ...(type === "photo" ? { editorial: choice === "editorial" } : {}),
+      ...(type === "photo" || type === "vector" ? { editorial: choice === "editorial" } : {}),
     };
     setBulk("Saving…");
     setError(null);
@@ -335,7 +335,7 @@ export function ManageAssetRows({ type = "vector", refreshKey, batchId = null, e
                   <option value="">Set license…</option>
                   <option value="free">Free</option>
                   <option value="premium">Premium</option>
-                  {type === "photo" && <option value="editorial">Editorial</option>}
+                  {(type === "photo" || type === "vector") && <option value="editorial">Editorial</option>}
                 </select>
               )}
               <button onClick={() => bulkStatus("hidden")} disabled={Boolean(bulk)}>Hide</button>

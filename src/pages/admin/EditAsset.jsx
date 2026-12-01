@@ -61,7 +61,7 @@ function EditAsset({ row, type, onSaved, onCancel }) {
     industry: row.industry ?? industries[0][0],
     style: row.style ?? logoStyles[0][0],
     // a photo for editorial use shows as its own license choice
-    license: type === "photo" && row.editorial ? "editorial" : row.license,
+    license: (type === "photo" || type === "vector") && row.editorial ? "editorial" : row.license,
     price: row.price_cents ? row.price_cents / 100 : 199,
     aiGenerated: Boolean(row.ai_generated),
     useInCreate: Boolean(row.use_in_create),
@@ -107,7 +107,7 @@ function EditAsset({ row, type, onSaved, onCancel }) {
       ...(["photo", "mockup", "vector", "footage"].includes(type) ? { ai_generated: form.aiGenerated } : {}),
       // only a background vector can be offered in Create
       ...(type === "vector" ? { use_in_create: form.category === "background-texture" && form.useInCreate } : {}),
-      ...(type === "photo" ? { editorial: form.license === "editorial" } : {}),
+      ...(type === "photo" || type === "vector" ? { editorial: form.license === "editorial" } : {}),
     };
 
     if (canRebuild && !original) {
@@ -204,7 +204,7 @@ function EditAsset({ row, type, onSaved, onCancel }) {
           {type === "font" && <option value="paid">Paid per item</option>}
           <option value="free">Free</option>
           <option value="premium">Premium</option>
-          {type === "photo" && <option value="editorial">Editorial</option>}
+          {(type === "photo" || type === "vector") && <option value="editorial">Editorial</option>}
           {isLogo && <option value="exclusive">Exclusive</option>}
         </select>
       </label>
