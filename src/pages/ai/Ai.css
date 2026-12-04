@@ -152,7 +152,10 @@
 .ai-prompt-row input { height: 48px; font-size: 16px; }
 .ai-generate { height: 44px; padding: 0 22px; font-size: 15px; }
 .ai-note { font-size: 13px; }
-.ai-tools { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+/* nine tools: three rows of three, two across on a tablet, one on a phone */
+.ai-tools { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 960px) { .ai-tools { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .ai-tools { grid-template-columns: 1fr; } }
 .ai-tool { gap: 10px; padding: 22px; }
 .ai-tool-icon { width: 44px; height: 44px; }
 .ai-tool .ai-soon { top: 22px; right: 22px; }
