@@ -302,7 +302,9 @@ function ManageIconSets({ refreshKey }) {
       ])].filter((word) => !GENERIC_ICON_WORDS.has(word)),
       style: changes.style,
       category: changes.category,
-      license: changes.license,
+      // a set can hold a few Free icons among Premium ones: each icon keeps its
+      // own license unless the set's license itself was changed in this edit
+      license: changes.license !== set.license ? changes.license : icon.license,
     }));
 
     const updateIconChanges = async (rows, rollback = false) => {
