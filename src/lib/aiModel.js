@@ -6,8 +6,9 @@
 const KEY = "kd-ai-model";
 
 // does: what a model can make. "design": templates, layouts, text, SVG edits
-// (Claude writes them); "image": new pictures from words (Claude can't make
-// pixels); "tools": the picture tools (cutout, upscale), as our Local AI.
+// (Claude writes them); "vector": vector artwork drawn as SVG (Claude draws
+// it); "image": new pixel pictures from words (Claude can't make pixels);
+// "tools": the picture tools (cutout, upscale), as our Local AI.
 // cost: real tokens a typical job uses (measured in ai_generations: a
 // template ~3k, a headline set ~100). Tokens are about the same on every
 // Claude model; their price per token differs, and our credits will even
@@ -31,22 +32,22 @@ export const PROVIDERS = [
     id: "claude",
     name: "Claude",
     models: [
-      { id: "haiku", name: "Claude Haiku", desc: "The fastest and cheapest: headlines, captions, quick layouts.", cost: "~3k tokens", speed: "Fast", does: ["design"] },
-      { id: "sonnet", name: "Claude Sonnet", desc: "Balanced: full templates and SVG edits at a fair cost.", cost: "~3k tokens", speed: "~30 s a template", does: ["design"] },
-      { id: "opus", name: "Claude Opus", desc: "The most capable: the richest layouts, for when quality matters most.", cost: "~3k tokens", speed: "Slower", does: ["design"] },
+      { id: "haiku", name: "Claude Haiku", desc: "The fastest and cheapest: headlines, captions, quick layouts.", cost: "~3k tokens", speed: "Fast", does: ["design", "vector"] },
+      { id: "sonnet", name: "Claude Sonnet", desc: "Balanced: full templates and SVG edits at a fair cost.", cost: "~3k tokens", speed: "~30 s a template", does: ["design", "vector"] },
+      { id: "opus", name: "Claude Opus", desc: "The most capable: the richest layouts, for when quality matters most.", cost: "~3k tokens", speed: "Slower", does: ["design", "vector"] },
     ],
   },
   {
     id: "gemini",
     name: "Gemini",
     soon: true,
-    models: [{ id: "gemini", name: "Gemini", desc: "Google's models for images and text.", cost: "—", speed: "—", does: ["image", "design"] }],
+    models: [{ id: "gemini", name: "Gemini", desc: "Google's models for images and text.", cost: "—", speed: "—", does: ["image", "design", "vector"] }],
   },
   {
     id: "openai",
     name: "OpenAI",
     soon: true,
-    models: [{ id: "openai", name: "OpenAI", desc: "OpenAI's models for images and text.", cost: "—", speed: "—", does: ["image", "design"] }],
+    models: [{ id: "openai", name: "OpenAI", desc: "OpenAI's models for images and text.", cost: "—", speed: "—", does: ["image", "design", "vector"] }],
   },
 ];
 
@@ -59,6 +60,12 @@ const AUTOS = {
     desc: "Runs Claude Sonnet for designs and Claude Haiku for quick text (headlines, captions). Every result shows the model that ran and the tokens it used.",
     cost: "~3k tokens",
     speed: "~30 s a template",
+  },
+  vector: {
+    uses: "Sonnet",
+    desc: "Runs Claude Sonnet, which draws vector artwork (SVG) you can edit: flat illustrations, not photos.",
+    cost: "~2k tokens",
+    speed: "~20 s",
   },
   tools: {
     uses: "Local AI",

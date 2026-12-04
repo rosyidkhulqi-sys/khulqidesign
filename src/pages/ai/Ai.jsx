@@ -9,6 +9,7 @@ import Breadcrumb from "../../components/Breadcrumb";
 import { Sparkle } from "../../components/AiSearchButton";
 import { aiReady } from "../../lib/ai";
 import { briefPayload, emptyBrief, generateTemplate } from "../../lib/aiTemplate";
+import { createElement } from "../../lib/aiCreate";
 import { supabase } from "../../lib/supabaseClient";
 import { aiModel, setAiModel } from "../../lib/aiModel";
 import ModelPicker from "./ModelPicker";
@@ -124,6 +125,21 @@ function Glyph({ name }) {
 
 // animateIcon: set when "Animate" was clicked on an icon's detail view; the
 // studio then opens straight away with that icon
+// Claude's vector artwork as a new square design in Create, the art centred
+// in its own shape on white
+function artScene({ svg, title }) {
+  const vb = (new DOMParser().parseFromString(svg, "image/svg+xml").querySelector("svg")?.getAttribute("viewBox") || "0 0 512 512")
+    .split(/[\s,]+/).map(Number);
+  const side = 1080;
+  const fit = 880 / Math.max(vb[2] || 1, vb[3] || 1);
+  const w = Math.round((vb[2] || 1) * fit);
+  const h = Math.round((vb[3] || 1) * fit);
+  return {
+    title,
+    scene: { w: side, h: side, bg: "#ffffff", elements: [{ type: "svg", svg, x: (side - w) / 2, y: (side - h) / 2, w, h }] },
+  };
+}
+
 // openInCreate(template): opens a design in Create as a new project
 function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
   // the Logos page can open the logo maker straight away
@@ -165,13 +181,20 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
   const templateOpen = isAdmin && kind === "template";
   // the logo maker: an admin prototype for now
   const logoOpen = isAdmin && kind === "logo";
-  const canGenerate = (aiReady || templateOpen) && prompt.trim() && !made?.busy;
+  // Image: Claude draws vector artwork (SVG), an admin trial
+  const imageOpen = isAdmin && kind === "image";
+  const canGenerate = (aiReady || templateOpen || imageOpen) && prompt.trim() && !made?.busy;
 
   const generate = async (e) => {
     e.preventDefault();
-    if (!templateOpen || !prompt.trim() || made?.busy) return;
-    setMade({ busy: true });
+    if (!(templateOpen || imageOpen) || !prompt.trim() || made?.busy) return;
+    setMade({ busy: true, kind });
     try {
+      if (imageOpen) {
+        const { svg, title, usage, id } = await createElement(prompt.trim());
+        setMade({ art: { svg, title }, usage, id });
+        return;
+      }
       const result = await generateTemplate(prompt.trim(), briefPayload(brief));
       // the preview needs the design's fonts, as Create does
       await Promise.all(
@@ -333,7 +356,7 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             aria-label="Describe what you want to create"
           />
           {/* admins: the AI model, as Magnific's picker (paid models are their trial) */}
-          {isAdmin && <ModelPicker value={model} onChange={pickModel} task={kind === "image" || kind === "video" ? "image" : "design"} />}
+          {isAdmin && <ModelPicker value={model} onChange={pickModel} task={kind === "image" ? "vector" : kind === "video" ? "image" : "design"} />}
           <button type="submit" className="ai-generate" disabled={!canGenerate}>
             {made?.busy ? "Designing…" : "Generate"}
           </button>
@@ -354,7 +377,13 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             Claude designs an editable template from your words. It takes about half a minute.
           </p>
         )}
-        {!aiReady && !templateOpen && !logoOpen && (
+        {imageOpen && !made && (
+          <p className="ai-note">
+            <span className="ai-soon ai-trial">Admin trial</span>
+            Claude draws vector artwork (SVG) you can edit in Create. Photos and pixel images come with Gemini and OpenAI.
+          </p>
+        )}
+        {!aiReady && !templateOpen && !logoOpen && !imageOpen && (
           <p className="ai-note">
             <span className="ai-soon">Coming soon</span>
             AI tools open once your account and credits are live.
@@ -368,10 +397,32 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
           {made.busy && (
             <div className="ai-result-wait">
               <span className="ai-spinner" aria-hidden="true" />
-              Designing your template…
+              {made.kind === "image" ? "Drawing your artwork…" : "Designing your template…"}
             </div>
           )}
           {made.error && <p className="ai-result-error" role="alert">{made.error}</p>}
+          {made.art && (
+            <>
+              <div className="ai-result-preview ai-result-art">
+                <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(made.art.svg)}`} alt={made.art.title} />
+              </div>
+              <div className="ai-result-side">
+                <strong>{made.art.title}</strong>
+                <span className="ai-result-meta">Vector artwork (SVG), every shape editable</span>
+                <button
+                  className="ai-generate"
+                  onClick={() => {
+                    if (made.id) supabase.rpc("mark_generation_opened", { generation: made.id }).then(() => {});
+                    openInCreate?.(artScene(made.art));
+                  }}
+                >
+                  Open in Create
+                </button>
+                <button className="ai-again" onClick={generate}>Generate again</button>
+                {made.usage && <span className="ai-result-meta">{usageLine(made.usage)}</span>}
+              </div>
+            </>
+          )}
           {made.template && (
             <>
               <div

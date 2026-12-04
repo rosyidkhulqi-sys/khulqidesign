@@ -203,6 +203,9 @@
   border-radius: 10px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.4);
 }
+/* Claude's vector artwork on white, as it opens in Create */
+.ai-result-art { display: grid; place-items: center; aspect-ratio: 1; padding: 24px; background: #fff; }
+.ai-result-art img { width: 100%; height: 100%; object-fit: contain; }
 .ai-result-side {
   display: flex;
   flex-direction: column;
