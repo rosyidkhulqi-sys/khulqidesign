@@ -218,6 +218,15 @@
 }
 .pr-exclusive button:hover { background: rgba(232, 180, 76, 0.1); }
 
+/* credits strip */
+.pr-costs { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; padding: 0; list-style: none; color: #aeb0b2; font-size: 13px; }
+.pr-costs strong { color: var(--white); font-weight: 600; }
+.pr-packs { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pr-pack { position: relative; display: flex; flex-direction: column; min-width: 92px; padding: 10px 14px; border: 1px solid #2c2f33; border-radius: 10px; }
+.pr-pack strong { font-size: 18px; font-weight: 600; }
+.pr-pack span { color: #aeb0b2; font-size: 12px; }
+.pr-pack em { position: absolute; top: -9px; right: 8px; padding: 1px 6px; border-radius: 6px; background: #e8b44c; color: #111; font-size: 11px; font-style: normal; font-weight: 700; }
+
 /* FAQ */
 .pr-faq { margin-top: 56px; }
 .pr-faq h2 { margin: 0 0 14px; font-size: 22px; font-weight: 600; }

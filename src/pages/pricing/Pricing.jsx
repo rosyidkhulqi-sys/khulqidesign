@@ -75,7 +75,11 @@ const faqs = [
   ],
   [
     "How do AI credits work?",
-    "Animate, recolor, remove background and upscale don't use credits. Tools that make new images or video do, and their credits come with KD AI, an add-on sold apart from Premium (as Canva's AI Pass and Adobe's generative credits), monthly or as top-ups. Premium stays one simple price for the library.",
+    "1 credit is $0.01. An AI picture is 8 credits. Animate, recolor, remove background and upscale run on your device and never use credits. Credits last a year and don't reset each month.",
+  ],
+  [
+    "Can I buy a single asset without Premium?",
+    "Yes, with credits: an icon is 20, a vector or photo 100, an HD clip 300 (4K 500). An extended license is 5 times that. Premium is unlimited, so it's the better deal if you download often.",
   ],
   [
     "What is a Founding member?",
@@ -85,6 +89,20 @@ const faqs = [
     "When can I subscribe?",
     "Checkout opens soon. Create a free account now and you can start downloading Free assets right away.",
   ],
+];
+
+// Credits, as shown here only: the server's supabase/functions/_shared/credits.ts
+// decides what is charged. Keep the two in step.
+const CREDIT_PACKS = [
+  { usd: 5, credits: 500 },
+  { usd: 10, credits: 1100, bonus: "+10%" },
+  { usd: 25, credits: 3000, bonus: "+20%" },
+];
+const CREDIT_COSTS = [
+  ["AI picture", 8],
+  ["Icon", 20],
+  ["Vector or photo", 100],
+  ["HD clip", 300],
 ];
 
 function Check() {
@@ -246,19 +264,26 @@ function Pricing({ setPage, user = null }) {
         )}
       </div>
 
-      {/* KD AI: generative tools as their own add-on with credits, apart
-          from Premium (each generation costs, so it's paid by use), as
-          Canva's AI Pass and Adobe's generative credits are */}
-      <div className="pr-exclusive pr-ai">
+      {/* CREDITS: one wallet for AI and single downloads, without a plan */}
+      <div className="pr-exclusive pr-ai pr-credits">
         <div>
-          <p className="pr-kicker">Add-on · works with Free or Premium</p>
-          <h3>KD AI</h3>
-          <p>
-            Credits for the tools that make something new: AI photos, image to video and templates
-            from a sentence. Monthly or as top-ups, and Premium members pay less.
-          </p>
+          <p className="pr-kicker">Credits · works with Free or Premium</p>
+          <h3>Pay as you go</h3>
+          <p>One wallet for AI and single downloads. Credits last a year, and AI tools on your device stay free.</p>
+          <ul className="pr-costs">
+            {CREDIT_COSTS.map(([what, n]) => <li key={what}>{what} <strong>{n}</strong></li>)}
+          </ul>
         </div>
-        <button disabled>See KD AI <span className="ai-soon">Coming soon</span></button>
+        <div className="pr-packs">
+          {CREDIT_PACKS.map((p) => (
+            <div key={p.usd} className="pr-pack">
+              <strong>${p.usd}</strong>
+              <span>{p.credits.toLocaleString("en")} credits</span>
+              {p.bonus && <em>{p.bonus}</em>}
+            </div>
+          ))}
+          <button disabled>Buy credits <span className="ai-soon">Coming soon</span></button>
+        </div>
       </div>
 
       {/* EXCLUSIVE LOGOS — outside the plans */}
