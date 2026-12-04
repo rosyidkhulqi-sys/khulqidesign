@@ -4,20 +4,12 @@ import { useEffect, useState } from "react";
 import { askConfirm } from "../../lib/confirm";
 import { supabase } from "../../lib/supabaseClient";
 import { deleteFromR2, publicUrl } from "../../lib/r2";
-import { GENERIC_ICON_WORDS, ICON_CATEGORIES, ICON_STYLES, splitKeywords } from "./iconPublish";
+import { GENERIC_ICON_WORDS, ICON_CATEGORIES, ICON_STYLES, familyHint, splitKeywords } from "./iconPublish";
 import KeywordChips from "./KeywordChips";
 import EditAsset from "./EditAsset";
 
 const PAGE_SIZE = 25;
 const MEMBER_PAGE_SIZE = 500;
-// a set's name without its style and filler words ("Autumn Glyph Icon Set"
-// → "Autumn"), offered as its family
-const familyHint = (name) => name
-  .replace(/\b(outline|glyph|flat|gradient|hand-?drawn|doodle|line|solid|icons?|sets?)\b/gi, "")
-  .replace(/[^\w&' -]/g, "")
-  .replace(/\s+/g, " ")
-  .trim();
-
 const SET_FIELDS = "id, code, name, style, category, license, status, description, keywords, family, created_at, icon_count:assets(count)";
 const ICON_FIELDS = "id, code, ref_code, source_name, title, description, keywords, category, industry, style, license, price_cents, sold_at, status, thumb_key, preview_key, preview_video_key, files, created_at";
 const blankFilters = { search: "", category: "", month: "", license: "", status: "", sort: "newest" };

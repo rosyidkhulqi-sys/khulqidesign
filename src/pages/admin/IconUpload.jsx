@@ -13,6 +13,7 @@ import {
   ICON_CATEGORIES,
   ICON_STYLES,
   createIconSet,
+  familyHint,
   listIconSets,
   nameFromFile,
   publishIcon,
@@ -23,7 +24,7 @@ import {
 } from "./iconPublish";
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const emptySet = { name: "", style: "outline", category: "business", license: "free", description: "", keywords: "" };
+const emptySet = { name: "", style: "outline", category: "business", license: "free", description: "", keywords: "", family: "", linkTo: null };
 const DRAFT_KEY = "icon-upload";
 // icons published at the same time
 const ICONS_AT_ONCE = 12;
@@ -185,6 +186,9 @@ function IconUpload({ onPublished }) {
         category: source.category ?? d.category,
         license: source.license ?? d.license,
         keywords: (source.keywords ?? []).join(", "),
+        // the same set in another style: one family links the two
+        family: source.family || familyHint(source.name),
+        linkTo: source.family ? null : source.id,
       }));
       const byFile = new Map(icons.map((i) => [(i.source_name ?? "").toLowerCase(), i]));
       const byTitle = new Map(icons.map((i) => [(i.title ?? "").toLowerCase(), i]));
@@ -408,6 +412,13 @@ function IconUpload({ onPublished }) {
               </div>
               <input placeholder="Short description (optional)" value={draft.description} maxLength={140} disabled={lockSet}
                      onChange={(e) => setDraft({ ...draft, description: e.target.value })} aria-label="Description" />
+              {/* the same set in other styles share a family (set when copying from one) */}
+              <input placeholder={`Family (optional): the same set in other styles, e.g. ${familyHint(draft.name) || "Halloween"}`}
+                     value={draft.family ?? ""} maxLength={40} disabled={lockSet} list="ad-upload-families"
+                     onChange={(e) => setDraft({ ...draft, family: e.target.value })} aria-label="Family" />
+              <datalist id="ad-upload-families">
+                {[...new Set(sets.map((s) => s.family).filter(Boolean))].map((f) => <option key={f} value={f} />)}
+              </datalist>
               <KeywordChips
                 compact
                 label="Set keywords (find the set; each icon keeps its own)"

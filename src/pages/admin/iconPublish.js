@@ -79,10 +79,18 @@ export async function iconsOfSet(setId) {
   return data ?? [];
 }
 
+// a set's name without its style and filler words ("Autumn Glyph Icon Set"
+// → "Autumn"), offered as its family
+export const familyHint = (name) => (name ?? "")
+  .replace(/\b(outline|glyph|flat|gradient|hand-?drawn|doodle|line|solid|icons?|sets?)\b/gi, "")
+  .replace(/[^\w&' -]/g, "")
+  .replace(/\s+/g, " ")
+  .trim();
+
 export async function listIconSets() {
   const { data, error } = await supabase
     .from("asset_sets")
-    .select("id, code, name, style, category, license, keywords, description")
+    .select("id, code, name, style, category, license, keywords, description, family")
     .eq("type", "icon")
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
@@ -126,10 +134,18 @@ export async function createIconSet(set) {
         license: set.license,
         description: set.description.trim() || null,
         keywords: splitKeywords(set.keywords),
+        family: set.family?.trim() || null,
       })
-      .select("id, code, name, style, category, license, keywords, description")
+      .select("id, code, name, style, category, license, keywords, description, family")
       .single();
-    if (!error) return data;
+    if (!error) {
+      // copied from a set in another style that had no family yet: it joins
+      // this one's, so the two are linked both ways
+      if (data.family && set.linkTo) {
+        await supabase.from("asset_sets").update({ family: data.family }).eq("id", set.linkTo).is("family", null);
+      }
+      return data;
+    }
     if (error.code !== "23505") throw new Error(error.message);
   }
   throw new Error("Couldn't find a free set code, try again");
