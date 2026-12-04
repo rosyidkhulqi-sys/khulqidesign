@@ -14,8 +14,9 @@ function Mark({ id }) {
   return <span className={`mp-mark is-${id}`} aria-hidden="true">{MARKS[id]}</span>;
 }
 
-// value: a model id; task: "design" or "image" (what the tab makes)
-function ModelPicker({ value, onChange, task = "design" }) {
+// value: a model id; task: "design", "image" (what the tab makes) or "tools"
+// (a picture tool, as Remove background); up: the panel opens upward
+function ModelPicker({ value, onChange, task = "design", up = false }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState(value);
@@ -64,7 +65,7 @@ function ModelPicker({ value, onChange, task = "design" }) {
         <Mark id={provider} />
         <span className="mp-name">{m.name}</span>
         <span className="mp-side">
-          {soon ? "Coming soon" : !can ? (m.does.includes("tools") ? "Picture tools" : "Can't make images") : m.cost}
+          {soon ? "Coming soon" : !can ? (m.does.includes("tools") ? "Picture tools" : task === "tools" ? "Not for pictures" : "Can't make images") : m.cost}
         </span>
         {value === m.id && <span className="mp-check" aria-hidden="true">✓</span>}
       </button>
@@ -79,7 +80,7 @@ function ModelPicker({ value, onChange, task = "design" }) {
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
       </button>
       {open && (
-        <div className="mp-panel">
+        <div className={`mp-panel ${up ? "is-up" : ""}`}>
           <div className="mp-list">
             <input className="mp-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search models" aria-label="Search models" autoFocus />
             <div role="listbox" aria-label="AI model">

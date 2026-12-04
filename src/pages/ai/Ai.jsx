@@ -140,6 +140,8 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
   const [isAdmin, setIsAdmin] = useState(false);
   // admins only: the Claude model every Claude tool uses while they try it
   const [model, setModel] = useState(aiModel);
+  // the picture tools run on Local AI (Auto picks it too)
+  const [toolModel, setToolModel] = useState("local");
   const pickModel = (m) => {
     setAiModel(m);
     setModel(m);
@@ -196,7 +198,8 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
           </h1>
         </div>
         <ImageTool key={tool} tool={tool} run={t.run} suffix={t.suffix} options={t.options} modelMb={t.modelMb} hint={t.hint}
-                   user={user} />
+                   user={user}
+                   picker={isAdmin ? <ModelPicker value={toolModel} onChange={setToolModel} task="tools" up /> : null} />
       </section>
     );
   }

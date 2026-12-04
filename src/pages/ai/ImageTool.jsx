@@ -22,7 +22,8 @@ const ACCEPT = "image/png,image/jpeg,image/webp";
 
 // options: optional [[value, label], ...], e.g. the upscale factor
 // tool: "cutout" | "upscale"; user: the signed-in account, or null
-function ImageTool({ tool, run, suffix, options = null, modelMb, hint, user }) {
+// picker: the model picker (admins), beside Start
+function ImageTool({ tool, run, suffix, options = null, modelMb, hint, user, picker = null }) {
   const [option, setOption] = useState(options?.[0]?.[0] ?? null);
   const [file, setFile] = useState(null);
   const [before, setBefore] = useState(null);
@@ -234,6 +235,7 @@ function ImageTool({ tool, run, suffix, options = null, modelMb, hint, user }) {
                 {wholeCut ? "Keep enclosed areas" : "Clear enclosed areas too"}
               </button>
             )}
+            {picker}
             <button onClick={clear} disabled={busy} title="Remove this picture and start again">Remove</button>
             <button onClick={() => input.current?.click()} disabled={busy}>Choose another</button>
             {result ? (

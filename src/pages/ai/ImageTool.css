@@ -327,3 +327,6 @@
 .it .ts-end.on { color: var(--white); }
 .ts-split { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.12); }
 .pm-options { margin-bottom: 14px; }
+
+/* a phone: the actions wrap (the model picker makes the row longer) */
+@media (max-width: 720px) { .it-actions { flex-wrap: wrap; } }
