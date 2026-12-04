@@ -13,7 +13,7 @@ export const customKits = new Map();
 
 export function kitFor(mockup) {
   if (customKits.has(mockup.code)) return Promise.resolve(customKits.get(mockup.code));
-  if (mockup.custom) return Promise.reject(new Error("This mockup was made from a PSD you uploaded earlier. Upload the PSD again to edit it."));
+  if (mockup.custom) return Promise.reject(new Error("This mockup was made from a PSD or photo you uploaded earlier. Open it again to edit it."));
   if (!kits.has(mockup.code)) {
     kits.set(mockup.code, loadKit(mockupKitUrl(mockup.code), loadImage, makeCanvas).catch((e) => {
       kits.delete(mockup.code);

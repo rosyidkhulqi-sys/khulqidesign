@@ -174,7 +174,7 @@ export default function MockupStudio({ mockup, designs: savedDesigns = [], look:
     // a mockup from the person's own PSD is Pro: a free account adds it to
     // the design (whose download is then a draft), it isn't saved from here
     if (mockup.custom && !canPremium) {
-      setError("A mockup from your own PSD downloads with Premium. Add it to your design to keep working on it.");
+      setError("A mockup from your own PSD or photo downloads with Premium. Add it to your design to keep working on it.");
       return;
     }
     let images = kit.images;
