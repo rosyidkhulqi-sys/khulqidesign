@@ -7,6 +7,7 @@
 // create/mockup/photoMockup.js).
 import { useEffect, useRef, useState } from "react";
 import "./ImageTool.css";
+import ToolSlider from "./ToolSlider";
 import { homography } from "../../lib/mockupRender";
 import { meshOutline, openPhotoMockup } from "../create/mockup/photoMockup";
 
@@ -173,11 +174,16 @@ function PhotoMockupTool({ onOpen, initialFile = null }) {
               ))}
             </div>
             {mode === "warp" && (
-              <label className="pm-bend" title="Curves the area, as the side of a mug or bottle">
-                <span className="rc-label">Bend</span>
-                <input type="range" min={-100} max={100} value={bend} onChange={(e) => setBend(Number(e.target.value))}
-                       onDoubleClick={() => setBend(0)} />
-              </label>
+              <ToolSlider
+                label="Bend"
+                min={-100}
+                max={100}
+                value={bend}
+                onChange={setBend}
+                start={{ icon: "arch", title: "Curve up, as a mug seen from below", value: -100 }}
+                end={{ icon: "bowl", title: "Curve down, as a mug or bottle seen from above", value: 100 }}
+                auto={{ icon: "flat", title: "No bend", value: 0 }}
+              />
             )}
             {mode === "warp" && warped && <button className="pm-reset" onClick={unwarp}>Reset warp</button>}
             <span className="pm-hint">

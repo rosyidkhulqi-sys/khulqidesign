@@ -270,10 +270,6 @@
 .pm-handle.is-on { cursor: grabbing; }
 .pm-handle.is-on::after { background: var(--red); transform: scale(1.25); }
 .pm-grid { fill: none; }
-.pm-bend,
-.vz-simplify { display: flex; align-items: center; gap: 8px; }
-.pm-bend input,
-.vz-simplify input { width: 140px; accent-color: var(--red); }
 .it .pm-reset { align-self: center; font-size: 13px; }
 .pm-reset:hover { border-color: var(--white); color: var(--white); }
 
@@ -282,3 +278,31 @@
 .mk-own span { padding: 0; white-space: normal; }
 .mk-own-plus { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); font-size: 26px; line-height: 1; }
 .mk-own small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+/* a slider in one box with a picture of each end (ToolSlider), as
+   Illustrator's Simplify widget; neutral as Create's sliders */
+.ts-row { display: flex; align-items: center; gap: 10px; }
+.ts-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+.ts-box input { width: 120px; margin: 0 4px; accent-color: #e7e9ec; cursor: pointer; }
+.it .ts-end {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #9aa0a8;
+}
+.it .ts-end:hover { background: rgba(255, 255, 255, 0.08); color: var(--white); }
+.it .ts-end.on { color: var(--white); }
+.ts-split { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.12); }

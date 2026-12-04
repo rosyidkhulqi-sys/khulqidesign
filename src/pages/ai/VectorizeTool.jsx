@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import "./ImageTool.css";
 import { askLogin } from "../../lib/authGate";
 import { forgetResult, keepResult, restoreResult } from "../../lib/aiKeep";
+import ToolSlider from "./ToolSlider";
 import { SIMPLIFY_DEFAULT, pictureData, pointsOf, vectorize } from "../../lib/vectorize";
 
 const ACCEPT = "image/png,image/jpeg,image/webp";
@@ -155,11 +156,16 @@ function VectorizeTool({ user, onOpenInCreate }) {
                 </button>
               ))}
             </div>
-            <label className="vz-simplify" title="Fewer points and smoother curves, as Illustrator's Simplify. Double-click to reset">
-              <span className="rc-label">Simplify</span>
-              <input type="range" min={0} max={100} value={simplify} onChange={(e) => setSimplify(Number(e.target.value))}
-                     onDoubleClick={() => setSimplify(SIMPLIFY_DEFAULT)} />
-            </label>
+            <ToolSlider
+              label="Simplify"
+              min={0}
+              max={100}
+              value={simplify}
+              onChange={setSimplify}
+              start={{ icon: "jagged", title: "Every point: the most detail", value: 0 }}
+              end={{ icon: "smooth", title: "Fewest points: the smoothest curves", value: 100 }}
+              auto={{ icon: "auto", title: "Auto: a balance of detail and smooth curves", value: SIMPLIFY_DEFAULT }}
+            />
             {line && (
               <div className="pl-count" role="radiogroup" aria-label="Lines">
                 <span className="rc-label">Lines</span>
