@@ -357,9 +357,19 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
         {logoOpen && <LogoMaker onOpen={openInCreate} />}
         {!logoOpen && <div className="ai-prompt-row">
           <Sparkle size={20} />
-          <input
+          {/* grows with the words, so a long prompt stays readable; Enter
+              generates, Shift+Enter starts a new line */}
+          <textarea
+            rows={1}
             value={prompt}
+            ref={(el) => { if (el) { el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; } }}
             onChange={(e) => setPrompt(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
             placeholder={guides[kind]?.placeholder ?? guides.template.placeholder}
             aria-label="Describe what you want to create"
           />
