@@ -8,6 +8,7 @@
 // The model: the best Gemini image model this key may use, found from the
 // API's model list (a free key sees fewer); GEMINI_IMAGE_MODEL picks one.
 import { logGeneration, newTally, reply, whoIs } from "../_shared/ai.ts";
+import { aiCredits, creditRefund, creditSpend } from "../_shared/credits.ts";
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const CDN = "https://cdn.khulqidesign.com";
@@ -19,9 +20,10 @@ let chosen: string | null = null;
 // OpenRouter (preferred when OPENROUTER_API_KEY is set): one key for many image
 // models; OPENROUTER_IMAGE_MODEL picks one, Gemini's image model by default.
 const OR_API = "https://openrouter.ai/api/v1/chat/completions";
+const orModel = () => Deno.env.get("OPENROUTER_IMAGE_MODEL")?.trim() || "google/gemini-2.5-flash-image";
 // deno-lint-ignore no-explicit-any
 async function viaOpenRouter(key: string, parts: any[], size: string, tally: any) {
-  const model = Deno.env.get("OPENROUTER_IMAGE_MODEL")?.trim() || "google/gemini-2.5-flash-image";
+  const model = orModel();
   tally.model = model;
   const content = parts.map((p) =>
     p.inlineData ? { type: "image_url", image_url: { url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}` } } : { type: "text", text: p.text }
@@ -91,10 +93,12 @@ Deno.serve(async (req) => {
   const tally = newTally();
   let who = null;
   let prompt = "";
+  let spendRef: string | null = null;
   try {
     who = await whoIs(req);
     if (!who) return reply({ error: "sign_in_required" }, 401, origin);
-    if (!who.isAdmin) return reply({ error: "not_open" }, 403, origin);
+    // admins try it free; everyone else pays credits, once AI_IMAGE_PUBLIC=1
+    if (!who.isAdmin && Deno.env.get("AI_IMAGE_PUBLIC") !== "1") return reply({ error: "not_open" }, 403, origin);
 
     const body = await req.json();
     prompt = String(body?.prompt ?? "").trim().slice(0, MAX_PROMPT);
@@ -102,6 +106,15 @@ Deno.serve(async (req) => {
     const size = SIZES.has(body?.size) ? body.size : "1:1";
     const hint = String(body?.style?.hint ?? "").slice(0, 160);
     const code = String(body?.style?.code ?? "");
+
+    // pay first, on the server's price; a retry with the same requestId pays once
+    let credits: number | null = null;
+    if (!who.isAdmin) {
+      if (!Deno.env.get("OPENROUTER_API_KEY")) return reply({ error: "not_configured" }, 503, origin);
+      const rid = String(body?.requestId ?? "");
+      spendRef = `ai-image:${who.userId}:${/^[\w-]{8,64}$/.test(rid) ? rid : crypto.randomUUID()}`;
+      credits = await creditSpend(who.userId, aiCredits(orModel()), "ai", spendRef, { size, prompt: prompt.slice(0, 120) });
+    }
 
     const ref = code ? await reference(code) : null;
     const parts: unknown[] = [];
@@ -157,10 +170,13 @@ Deno.serve(async (req) => {
     // the picture itself isn't kept in the log (too big): the request is
     const id = await logGeneration({ user_id: who.userId, kind: "image", prompt, brief: { size, style: hint, code }, result: { model } }, tally, started);
     const usage = { model, input: tally.input, cached: 0, output: tally.output, seconds: Math.round((Date.now() - started) / 100) / 10 };
-    return reply({ id, image, model, usage }, 200, origin);
+    return reply({ id, image, model, usage, credits }, 200, origin);
   } catch (e) {
     // deno-lint-ignore no-explicit-any
     const code = (e as any)?.code;
+    // no picture, no charge
+    if (spendRef && code !== "no_credits") await creditRefund(spendRef);
+    if (code === "no_credits") return reply({ error: "no_credits" }, 402, origin);
     if (who?.isAdmin) {
       await logGeneration({ user_id: who.userId, kind: "image", prompt: prompt || "image", status: code === "refused" ? "refused" : "failed" }, tally, started);
     }

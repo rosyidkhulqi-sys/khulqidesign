@@ -7,6 +7,7 @@
 // (OpenRouter top-up ~16%, Dodo ~5%) and failed tries never make a loss.
 // Local AI tools run on the user's device and cost nothing: not listed here.
 // Draft agreed 2026-12-04; change the numbers here, nowhere else.
+import { db } from "./dodo.ts";
 
 export const CREDIT_USD = 0.01;
 
@@ -59,3 +60,24 @@ export function marginProblems() {
     .filter(([, r]) => r.credits * CREDIT_USD < r.realUsd * 2)
     .map(([m, r]) => `${m}: charges $${(r.credits * CREDIT_USD).toFixed(2)}, costs $${r.realUsd}`);
 }
+
+// --- moving credits: through the database functions, as the service role ---
+
+async function rpc(name: string, args: Record<string, unknown>) {
+  const res = await db(`rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
+  const text = await res.text();
+  if (!res.ok) {
+    if (text.includes("insufficient_credits")) throw Object.assign(new Error("Not enough credits."), { code: "no_credits" });
+    throw new Error(`${name}: ${res.status} ${text.slice(0, 300)}`);
+  }
+  return JSON.parse(text);
+}
+
+export const creditBalance = (user: string): Promise<number> => rpc("credit_balance", { p_user: user });
+
+// takes the credits or throws code "no_credits"; ref makes a retry count once
+export const creditSpend = (user: string, amount: number, reason: "ai" | "download", ref: string, detail?: unknown): Promise<number> =>
+  rpc("credit_spend", { p_user: user, p_amount: amount, p_reason: reason, p_ref: ref, p_detail: detail ?? null });
+
+// gives a failed spend back; never throws (a refund must not hide the error)
+export const creditRefund = (ref: string) => rpc("credit_refund", { p_ref: ref }).catch(() => false);
