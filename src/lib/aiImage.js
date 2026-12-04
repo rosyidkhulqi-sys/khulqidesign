@@ -7,7 +7,7 @@
 export const IMAGE_STYLES = [
   { id: "auto", label: "Auto", hint: "" },
   { id: "photo", label: "Photo", code: "KD-PH-1631213", hint: "photorealistic photograph, natural light" },
-  { id: "people", label: "People", code: "KD-PH-7321749", hint: "realistic photo of people, natural skin and light, candid" },
+  { id: "people", label: "People", code: "KD-PH-1115816", hint: "realistic photo of people, natural skin and light, candid" },
   { id: "flat", label: "Flat", code: "KD-PH-1683437", hint: "flat vector illustration, clean shapes" },
   { id: "retro", label: "Retro", code: "KD-PH-7145921", hint: "vintage retro print, grain, muted colors" },
   { id: "3d", label: "3D", code: "KD-PH-3537319", hint: "3D render, soft studio light" },
