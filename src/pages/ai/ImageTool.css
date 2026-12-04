@@ -252,7 +252,9 @@
 .mk-card em { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 11px; font-style: normal; font-weight: 700; }
 
 /* Vectorize: colors and detail in one row above the comparison */
-.vz-options { display: grid; gap: 12px; margin-bottom: 14px; }
+/* the choices on the left, the sliders on the right of the same row; on a
+   narrower screen the sliders wrap under the choices */
+.vz-options { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 28px; margin-bottom: 14px; }
 .vz-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
 .it-frame .it-wait { position: absolute; inset: 0; display: grid; place-items: center; }
 

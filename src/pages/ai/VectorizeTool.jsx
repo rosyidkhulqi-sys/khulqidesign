@@ -142,7 +142,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
       ) : (
         <>
           <div className="vz-options">
-            {/* the choices on one row, the sliders on the next */}
+            {/* the choices on the left, the sliders on the right */}
             <div className="vz-row">
             <div className="pl-count" role="radiogroup" aria-label="Colors">
               <span className="rc-label">Colors</span>
