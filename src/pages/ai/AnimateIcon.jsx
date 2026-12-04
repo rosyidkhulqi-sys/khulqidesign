@@ -624,7 +624,7 @@ function AnimateIcon({ initialIcon = null, user = null, setPage }) {
 
         <p className="animate-label animate-export-label">Export</p>
         <div className="animate-export">
-          <button className="is-ready" onClick={() => exportAs("gif")} disabled={!svg || Boolean(making)}>
+          <button className="is-ready is-primary" onClick={() => exportAs("gif")} disabled={!svg || Boolean(making)}>
             {exportLabel("gif", "GIF")}
           </button>
           <button className="is-ready" onClick={() => exportAs("mp4")} disabled={!svg || Boolean(making)}>

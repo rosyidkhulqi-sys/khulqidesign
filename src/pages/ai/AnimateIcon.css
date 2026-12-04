@@ -247,6 +247,9 @@
 }
 .animate-export button.is-ready:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.06); }
 .animate-export button.is-ready:disabled { opacity: 0.45; cursor: default; }
+/* GIF is the main action: red like every other download button on the site */
+.animate-export button.is-primary { border-color: transparent; background: var(--red); }
+.animate-export button.is-primary:hover:not(:disabled) { border-color: transparent; background: var(--red-dark); }
 
 .animate-error { margin: 10px 0 0; color: #ff8b92; font-size: 13px; }
 
