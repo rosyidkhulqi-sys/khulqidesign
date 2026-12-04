@@ -79,8 +79,8 @@ export function recolor(markup, color) {
     .replace(/\b(fill|stroke):\s*(?!none)[^;"]+/g, `$1:${color}`);
 }
 
-// Apple's app-icon shape: a superellipse (|x|^5 + |y|^5 = 1), whose corners
-// flow into the sides with no visible joint, unlike a rect with round corners
+// The Soft square: a superellipse (|x|^5 + |y|^5 = 1), whose corners
+// flow into the sides with no visible joint, a puffier, friendlier square that suits hand-drawn icons
 const SQUIRCLE = (() => {
   const n = 5;
   const points = [];
@@ -98,7 +98,8 @@ const SQUIRCLE = (() => {
 const backgrounds = {
   circle: (c) => `<circle cx="256" cy="256" r="256" fill="${c}"/>`,
   square: (c) => `<rect width="512" height="512" fill="${c}"/>`,
-  rounded: (c) => `<path d="${SQUIRCLE}" fill="${c}"/>`,
+  rounded: (c) => `<rect width="512" height="512" rx="104" fill="${c}"/>`,
+  soft: (c) => `<path d="${SQUIRCLE}" fill="${c}"/>`,
 };
 
 // color recolors the whole icon (glyph, outline); with color null the palette

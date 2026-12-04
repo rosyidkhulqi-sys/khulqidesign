@@ -22,6 +22,7 @@ const shapes = [
   ["circle", "Circle"],
   ["square", "Square"],
   ["rounded", "Rounded square"],
+  ["soft", "Soft square"],
 ];
 
 // flat icons: every color in the file, click one to replace it everywhere

@@ -117,6 +117,7 @@
 }
 .ie-shape .shape-circle { border-radius: 50%; }
 .ie-shape .shape-rounded { border-radius: 5px; }
+.ie-shape .shape-soft { border-radius: 42%; }
 .ie-shape .shape-none {
   background: none;
   border: 1.5px dashed #8d939b;
