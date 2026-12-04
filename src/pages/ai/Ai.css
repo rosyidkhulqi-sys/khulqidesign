@@ -12,6 +12,7 @@
 .ai-prompt:focus-within { border-color: #8a8d91; }
 
 .ai-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.ai-kind-text { margin: -2px 0 14px; color: #8d939b; font-size: 13px; }
 .ai-kinds button {
   height: 32px;
   padding: 0 14px;

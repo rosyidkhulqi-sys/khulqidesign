@@ -218,6 +218,8 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             </button>
           ))}
         </div>
+        {/* what the chosen tab makes, in one line */}
+        <p className="ai-kind-text">{tools.find(([id]) => id === kind)?.[2]}</p>
         {logoOpen && <LogoMaker onOpen={openInCreate} />}
         {!logoOpen && <div className="ai-prompt-row">
           <Sparkle size={20} />
