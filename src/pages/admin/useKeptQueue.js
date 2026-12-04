@@ -7,6 +7,7 @@
 // before.
 import { useEffect, useRef, useState } from "react";
 import { clearDraft, draftKeys, loadDraft, saveDraft } from "../../lib/drafts";
+import { supabase } from "../../lib/supabaseClient";
 
 // made fresh on every load, so never saved
 const SKIP = new Set(["thumb", "preview", "progress", "status", "message"]);
@@ -16,9 +17,22 @@ const KEEP_STATUS = new Set(["incomplete", "failed", "error"]);
 const isFile = (v) => v instanceof Blob;
 const hasBlob = (v) => v instanceof Blob || (v !== null && typeof v === "object" && Object.values(v).some(hasBlob));
 
-// name: the tab ("vector", "photo"…); revive(item): a restored row made
+// rows cut off while going up (power or connection lost) may have been
+// saved on the site just before: their file names are looked up among
+// assets of this type from the last few days
+const CUT_OFF = new Set(["uploading", "error", "failed"]);
+async function publishedAlready(type, names) {
+  if (!names.length) return {};
+  const since = new Date(Date.now() - 3 * 86_400_000).toISOString();
+  const { data } = await supabase.from("assets").select("code, source_name")
+    .eq("type", type).gte("created_at", since).in("source_name", names);
+  return Object.fromEntries((data ?? []).map((row) => [row.source_name, row.code]));
+}
+
+// name: the tab and its asset type ("vector", "photo"…); sourceName(item):
+// the file name an asset keeps (to spot one already published); revive(item): a restored row made
 // whole again (its preview URL); afterRestore(rows): work to redo on them
-export default function useKeptQueue(name, items, setItems, { id = (it) => it.base, skip = [], revive = (it) => it, afterRestore } = {}) {
+export default function useKeptQueue(name, items, setItems, { id = (it) => it.base, sourceName = (it) => it.base, skip = [], revive = (it) => it, afterRestore } = {}) {
   const [restored, setRestored] = useState(false);
   // storage key → the File object written there
   const written = useRef(new Map());
@@ -28,14 +42,16 @@ export default function useKeptQueue(name, items, setItems, { id = (it) => it.ba
   const chain = useRef(Promise.resolve());
   const metaKey = `${name}:queue`;
   const prefix = `${name}:file:`;
-  const options = useRef({ id, revive, afterRestore });
+  const options = useRef({ id, sourceName, revive, afterRestore });
 
   // what comes back after a refresh
   useEffect(() => {
     let alive = true;
     (async () => {
-      const { id: idOf, revive: make, afterRestore: after } = options.current;
+      const { id: idOf, sourceName: sourceOf, revive: make, afterRestore: after } = options.current;
       const saved = (await loadDraft(metaKey)) ?? [];
+      const risky = saved.filter((entry) => CUT_OFF.has(entry.status));
+      const published = await publishedAlready(name, risky.map((entry) => sourceOf(entry.fields))).catch(() => ({}));
       const back = [];
       for (const entry of saved) {
         const files = {};
@@ -57,6 +73,12 @@ export default function useKeptQueue(name, items, setItems, { id = (it) => it.ba
         }
         // a file that never finished copying: the row is dropped, not half back
         if (lost) continue;
+        // it went up before the cut: shown as done, never published twice
+        const code = CUT_OFF.has(entry.status) ? published[sourceOf(entry.fields)] : null;
+        if (code) {
+          back.push(make({ ...entry.fields, ...files, status: "done", message: `Published as ${code} before the refresh`, progress: 1 }));
+          continue;
+        }
         const status = KEEP_STATUS.has(entry.status) ? entry.status : "ready";
         back.push(make({ ...entry.fields, ...files, status, message: KEEP_STATUS.has(entry.status) ? entry.message : "Kept from before the refresh", progress: 0 }));
       }
@@ -74,7 +96,7 @@ export default function useKeptQueue(name, items, setItems, { id = (it) => it.ba
     return () => {
       alive = false;
     };
-  }, [metaKey, prefix, setItems]);
+  }, [name, metaKey, prefix, setItems]);
 
   // saved as the queue changes: new files once, the details every time
   useEffect(() => {

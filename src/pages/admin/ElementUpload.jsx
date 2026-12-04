@@ -82,6 +82,8 @@ function ElementUpload({ onPublished }) {
   const thumbs = useRef([]);
   useEffect(() => () => thumbs.current.forEach((u) => URL.revokeObjectURL(u)), []);
   useKeptQueue("element", items, setItems, {
+    // an element keeps its file name without the extension
+    sourceName: (it) => (it.base ?? "").replace(/\.[^.]+$/, ""),
     revive: (it) => {
       if (!it.format) return { ...it, status: "failed", message: "Wasn't read before the refresh: drop this file again" };
       const thumb = URL.createObjectURL(it.file);
