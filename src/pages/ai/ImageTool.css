@@ -55,15 +55,31 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #1c1e21;
+  /* Create's workspace: dark with a fine dot grid */
+  background-color: #17181b;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+  container-type: size;
 }
 .it-compare .it-frame { max-height: 62vh; width: 100%; }
 /* the whole picture always shows: it fills the box and keeps its shape (a
    percentage max-height doesn't hold in a box sized by aspect-ratio, so tall
    pictures were cut off at the bottom; the file itself was never cut) */
-.it-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+/* the picture as an artboard: its own shape, as large as fits with a margin */
+.it-art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(100cqw - 48px, (100cqh - 48px) * var(--r));
+  height: auto;
+  aspect-ratio: var(--r);
+  display: block;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 44px rgba(0, 0, 0, 0.5);
+}
 /* checkerboard behind the result shows what became transparent */
-.it-frame.is-checker {
+.it-art.is-checker {
   background-color: #f4f4f5;
   background-image:
     linear-gradient(45deg, #e4e4e7 25%, transparent 25%),

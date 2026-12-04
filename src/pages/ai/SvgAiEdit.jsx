@@ -3,6 +3,7 @@
 // side by side, what it cost, and "Keep editing" to change the result again.
 import { useEffect, useRef, useState } from "react";
 import "./ImageTool.css";
+import Art from "./Art";
 import { drawSvg, editSvg, problemsOf, safeSvg } from "../../lib/aiSvg";
 
 const IDEAS = ["Make the main shape red", "Replace the star with a heart", "Remove the background", "Extend to 16:9 with matching shapes"];
@@ -143,12 +144,12 @@ function SvgAiEdit() {
           <div className="it-compare">
             <figure>
               <figcaption>Before</figcaption>
-              <div className="it-frame is-checker"><img src={beforeUrl} alt="Before" /></div>
+              <div className="it-frame"><Art src={beforeUrl} alt="Before" checker /></div>
             </figure>
             <figure>
               <figcaption>After</figcaption>
-              <div className="it-frame is-checker">
-                {afterUrl ? <img src={afterUrl} alt="After" /> : <span className="it-wait">{busy ? `Claude is editing… ${seconds}s` : "Say what to change"}</span>}
+              <div className="it-frame">
+                {afterUrl ? <Art src={afterUrl} alt="After" checker /> : <span className="it-wait">{busy ? `Claude is editing… ${seconds}s` : "Say what to change"}</span>}
               </div>
             </figure>
           </div>

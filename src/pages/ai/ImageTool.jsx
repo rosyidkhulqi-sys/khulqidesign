@@ -4,6 +4,7 @@
 // as on remove.bg and Photoroom. The result is kept while they log in.
 import { useEffect, useRef, useState } from "react";
 import "./ImageTool.css";
+import Art from "./Art";
 import { askLogin } from "../../lib/authGate";
 import { forgetResult, keepResult, restoreResult } from "../../lib/aiKeep";
 import { checkCutout, countCutout, cutoutQuota, quotaLabel } from "../../lib/toolQuota";
@@ -171,12 +172,12 @@ function ImageTool({ tool, run, suffix, options = null, modelMb, hint, user }) {
           <div className="it-compare">
             <figure>
               <figcaption>Before</figcaption>
-              <div className="it-frame"><img src={before} alt="Before" /></div>
+              <div className="it-frame"><Art src={before} alt="Before" /></div>
             </figure>
             <figure>
               <figcaption>After</figcaption>
-              <div className={`it-frame ${counted && bgMode !== "transparent" ? "" : "is-checker"}`}>
-                {after ? <img src={after} alt="After" /> : <span className="it-wait">{busy ? step : "Ready when you are"}</span>}
+              <div className="it-frame">
+                {after ? <Art src={after} alt="After" checker={!(counted && bgMode !== "transparent")} /> : <span className="it-wait">{busy ? step : "Ready when you are"}</span>}
               </div>
             </figure>
           </div>

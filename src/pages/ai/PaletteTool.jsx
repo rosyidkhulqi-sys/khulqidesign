@@ -5,6 +5,7 @@
 // device with the same color reading as Recolor: free, nothing uploaded.
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./ImageTool.css";
+import Art from "./Art";
 import { askLogin } from "../../lib/authGate";
 import { forgetResult, keepResult, restoreResult } from "../../lib/aiKeep";
 import { hexOf, paletteOf, scaledCanvas } from "../../lib/recolor";
@@ -130,7 +131,7 @@ function PaletteTool({ user }) {
       ) : (
         <>
           <div className="pl-layout">
-            <div className="it-frame"><img src={before} alt="Your picture" /></div>
+            <div className="it-frame"><Art src={before} alt="Your picture" /></div>
             <div className="pl-side">
               <div className="pl-count" role="radiogroup" aria-label="How many colors">
                 <span className="rc-label">Colors</span>

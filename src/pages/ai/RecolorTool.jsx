@@ -6,6 +6,7 @@
 // kept while the visitor logs in.
 import { useEffect, useRef, useState } from "react";
 import "./ImageTool.css";
+import Art from "./Art";
 import { askLogin } from "../../lib/authGate";
 import { forgetResult, keepResult, restoreResult } from "../../lib/aiKeep";
 import { fetchBrandKit } from "../../lib/brandKit";
@@ -155,12 +156,12 @@ function RecolorTool({ user }) {
           <div className="it-compare">
             <figure>
               <figcaption>Before</figcaption>
-              <div className="it-frame"><img src={before} alt="Before" /></div>
+              <div className="it-frame"><Art src={before} alt="Before" /></div>
             </figure>
             <figure>
               <figcaption>After</figcaption>
               <div className="it-frame">
-                {after ? <img src={after} alt="After" /> : <span className="it-wait">Reading the colors…</span>}
+                {after ? <Art src={after} alt="After" /> : <span className="it-wait">Reading the colors…</span>}
               </div>
             </figure>
           </div>

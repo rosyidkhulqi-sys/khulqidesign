@@ -8,6 +8,7 @@
 // nothing uploaded.
 import { useEffect, useRef, useState } from "react";
 import "./ImageTool.css";
+import Art from "./Art";
 import { askLogin } from "../../lib/authGate";
 import { forgetResult, keepResult, restoreResult } from "../../lib/aiKeep";
 import ToolSlider from "./ToolSlider";
@@ -123,7 +124,10 @@ function VectorizeTool({ user, onOpenInCreate }) {
   };
 
   const line = colors === "line";
-  const svgUrl = svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null;
+  // the preview carries the picture's size, so its shape is known on load
+  const traced = pixels && (line ? pixels.line : pixels.color);
+  const sized = svg && traced ? svg.replace("<svg ", `<svg width="${traced.width}" height="${traced.height}" `) : svg;
+  const svgUrl = sized ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sized)}` : null;
   const kb = svg ? Math.max(1, Math.round(svg.length / 1024)) : 0;
 
   return (
@@ -199,13 +203,13 @@ function VectorizeTool({ user, onOpenInCreate }) {
           <div className="it-compare">
             <figure>
               <figcaption>Picture</figcaption>
-              <div className="it-frame"><img src={before} alt="Your picture" /></div>
+              <div className="it-frame"><Art src={before} alt="Your picture" /></div>
             </figure>
             <figure>
               <figcaption>Vector{svg && !busy ? ` · ${kb} KB SVG · ${pointsOf(svg).toLocaleString("en-US")} points` : ""}</figcaption>
               {/* line art is see-through: the checkerboard shows it */}
-              <div className={`it-frame ${line ? "is-checker" : ""}`}>
-                {svgUrl && <img src={svgUrl} alt="Vector result" style={busy ? { opacity: 0.4 } : undefined} />}
+              <div className="it-frame">
+                {svgUrl && <Art src={svgUrl} alt="Vector result" checker={line} style={busy ? { opacity: 0.4 } : undefined} />}
                 {busy && <span className="it-wait">Tracing…</span>}
               </div>
             </figure>
