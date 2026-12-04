@@ -21,13 +21,15 @@
   padding: 0 20px;
   border: 0;
   border-radius: 12px;
-  background: var(--white);
-  color: #0b0b0c;
+  background: var(--red);
+  color: white;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
-.lg-go:disabled { opacity: 0.4; cursor: default; }
+/* red like the AI page's Generate; gray while it can't be pressed */
+.lg-go:hover:not(:disabled) { background: var(--red-dark); }
+.lg-go:disabled { background: rgba(255, 255, 255, 0.1); color: #8d939b; cursor: default; }
 
 .lg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lg-row > span { width: 56px; color: #9aa0a8; font-size: 13px; }
