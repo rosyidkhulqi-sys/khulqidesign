@@ -40,8 +40,16 @@ export const PROVIDERS = [
   {
     id: "gemini",
     name: "Gemini",
-    soon: true,
-    models: [{ id: "gemini", name: "Gemini", desc: "Google's models for images and text.", cost: "—", speed: "—", does: ["image", "design", "vector"] }],
+    models: [
+      {
+        id: "gemini",
+        name: "Gemini image",
+        desc: "Google's image model: photos, illustrations and more, in the style you pick (admin trial).",
+        cost: "~1.3k tokens a picture",
+        speed: "~10–20 s",
+        does: ["image"],
+      },
+    ],
   },
   {
     id: "openai",
@@ -74,10 +82,10 @@ const AUTOS = {
     speed: "Seconds",
   },
   image: {
-    uses: "none yet",
-    desc: "No image model runs yet: Gemini and OpenAI are coming. Claude can't make images.",
-    cost: "—",
-    speed: "—",
+    uses: "Gemini",
+    desc: "Runs Gemini's image model, with the style's picture from our library as its reference. Claude can't make images.",
+    cost: "~1.3k tokens a picture",
+    speed: "~10–20 s",
   },
 };
 export const autoFor = (task) => ({ id: "auto", name: "Auto", ...(AUTOS[task] ?? AUTOS.design) });

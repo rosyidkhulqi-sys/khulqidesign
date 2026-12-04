@@ -17,7 +17,7 @@ import { loadFont } from "../create/shared/createFonts";
 import TemplateThumb from "../../components/TemplateThumb";
 import TemplateBrief from "./TemplateBrief";
 import ImageBrief from "./ImageBrief";
-import { emptyImageBrief } from "../../lib/aiImage";
+import { IMAGE_SIZES, emptyImageBrief, generateImage } from "../../lib/aiImage";
 import AnimateIcon from "./AnimateIcon";
 import ImageTool from "./ImageTool";
 import RecolorTool from "./RecolorTool";
@@ -157,6 +157,8 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
   const [brief, setBrief] = useState(emptyBrief);
   // the Image tab: style and artboard size, ready for the image models
   const [imageBrief, setImageBrief] = useState(emptyImageBrief);
+  // the Image tab's model (Gemini only for now; Auto picks it)
+  const [imageModel, setImageModel] = useState("auto");
   // Edit an image: Recolor for everyone; AI edit (SVG) for admins
   const [editMode, setEditMode] = useState("recolor");
 
@@ -172,13 +174,21 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
   const templateOpen = isAdmin && kind === "template";
   // the logo maker: an admin prototype for now
   const logoOpen = isAdmin && kind === "logo";
-  const canGenerate = (aiReady || templateOpen) && prompt.trim() && !made?.busy;
+  // Image: Gemini makes the picture, an admin trial
+  const imageOpen = isAdmin && kind === "image";
+  const canGenerate = (aiReady || templateOpen || imageOpen) && prompt.trim() && !made?.busy;
 
   const generate = async (e) => {
     e.preventDefault();
-    if (!templateOpen || !prompt.trim() || made?.busy) return;
-    setMade({ busy: true });
+    if (!(templateOpen || imageOpen) || !prompt.trim() || made?.busy) return;
+    setMade({ busy: true, kind });
     try {
+      if (imageOpen) {
+        const { image, usage, id } = await generateImage(prompt.trim(), imageBrief);
+        const size = IMAGE_SIZES.find((z) => z.id === imageBrief.size) ?? IMAGE_SIZES[0];
+        setMade({ picture: { src: image, w: size.w, h: size.h, title: prompt.trim().slice(0, 60) }, usage, id });
+        return;
+      }
       const result = await generateTemplate(prompt.trim(), briefPayload(brief));
       // the preview needs the design's fonts, as Create does
       await Promise.all(
@@ -354,7 +364,9 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             aria-label="Describe what you want to create"
           />
           {/* admins: the AI model, as Magnific's picker (paid models are their trial) */}
-          {isAdmin && <ModelPicker value={model} onChange={pickModel} task={kind === "image" || kind === "video" ? "image" : "design"} />}
+          {isAdmin && (kind === "image"
+            ? <ModelPicker value={imageModel} onChange={setImageModel} task="image" />
+            : <ModelPicker value={model} onChange={pickModel} task={kind === "video" ? "image" : "design"} />)}
           <button type="submit" className="ai-generate" disabled={!canGenerate}>
             {made?.busy ? "Designing…" : "Generate"}
           </button>
@@ -376,7 +388,7 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             Claude designs an editable template from your words. It takes about half a minute.
           </p>
         )}
-        {!aiReady && !templateOpen && !logoOpen && (
+        {!aiReady && !templateOpen && !logoOpen && !imageOpen && (
           <p className="ai-note">
             <span className="ai-soon">Coming soon</span>
             AI tools open once your account and credits are live.
@@ -390,10 +402,36 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
           {made.busy && (
             <div className="ai-result-wait">
               <span className="ai-spinner" aria-hidden="true" />
-              Designing your template…
+              {made.kind === "image" ? "Making your picture…" : "Designing your template…"}
             </div>
           )}
           {made.error && <p className="ai-result-error" role="alert">{made.error}</p>}
+          {made.picture && (
+            <>
+              <div className="ai-result-preview" style={{ aspectRatio: `${made.picture.w} / ${made.picture.h}` }}>
+                <img className="ai-result-img" src={made.picture.src} alt={made.picture.title} />
+              </div>
+              <div className="ai-result-side">
+                <strong>{made.picture.title}</strong>
+                <span className="ai-result-meta">{made.picture.w} × {made.picture.h} px · made by Gemini · AI-generated</span>
+                <button
+                  className="ai-generate"
+                  onClick={() => {
+                    if (made.id) supabase.rpc("mark_generation_opened", { generation: made.id }).then(() => {});
+                    const { src, w, h, title } = made.picture;
+                    openInCreate?.({ title, scene: { w, h, bg: "#ffffff", elements: [{ type: "image", src, x: 0, y: 0, w, h }] } });
+                  }}
+                >
+                  Open in Create
+                </button>
+                <a className="ai-again" href={made.picture.src} download={`${made.picture.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "picture"}.png`}>
+                  Download
+                </a>
+                <button className="ai-again" onClick={generate}>Generate again</button>
+                {made.usage && <span className="ai-result-meta">{usageLine(made.usage)}</span>}
+              </div>
+            </>
+          )}
           {made.template && (
             <>
               <div

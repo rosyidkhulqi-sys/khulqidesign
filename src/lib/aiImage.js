@@ -32,3 +32,35 @@ export const IMAGE_SIZES = [
 ];
 
 export const emptyImageBrief = { style: "auto", size: "1:1" };
+
+// ---------------------------------------------------------- generating
+
+const MESSAGES = {
+  sign_in_required: "Log in to generate a picture.",
+  not_open: "Image generation is only open to admins while it's tried out.",
+  empty_prompt: "Describe the picture first.",
+  refused: "This picture can't be made. Try describing it differently.",
+  rate_limited: "Too many pictures at once on this plan. Wait a minute and try again.",
+};
+
+// Gemini makes the picture (ai-image function): the prompt, the style's
+// words and reference photo, the artboard's shape.
+// -> { id, image (data URL), model, usage }
+export async function generateImage(prompt, brief) {
+  const { supabase } = await import("./supabaseClient");
+  const style = IMAGE_STYLES.find((s) => s.id === brief.style) ?? IMAGE_STYLES[0];
+  const { data, error } = await supabase.functions.invoke("ai-image", {
+    body: { prompt, size: brief.size, style: { hint: style.hint, code: style.code ?? "" } },
+  });
+  if (error) {
+    let code, detail;
+    try {
+      ({ error: code, detail } = await error.context.json());
+    } catch {
+      /* not a JSON body */
+    }
+    // detail only ever reaches admins
+    throw new Error(detail ?? MESSAGES[code] ?? "The picture couldn't be made. Please try again.");
+  }
+  return data;
+}
