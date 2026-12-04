@@ -142,7 +142,7 @@ function PhotoMockupTool({ onOpen, initialFile = null }) {
   };
 
   return (
-    <div className="it is-wide">
+    <div className="it">
       {!photo ? (
         <div
           className={`it-drop ${dragging ? "is-over" : ""}`}

@@ -42,7 +42,7 @@ function MockupTool({ onOpen, onUsePhoto }) {
   const open = (m) => onOpen?.({ mockup: { code: m.code, title: m.title, premium: m.license !== "free", fill: design?.url ?? null } });
 
   return (
-    <div className="it is-wide">
+    <div className="it">
       <div
         className={`it-drop mk-drop ${dragging ? "is-over" : ""} ${design ? "has-design" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
