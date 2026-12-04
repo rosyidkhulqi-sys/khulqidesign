@@ -11,11 +11,21 @@ const LINE_SIDE = 1800;
 // the tone below which a pixel is ink (0 black, 255 white)
 const CUT = { light: 150, regular: 185, bold: 215 };
 
+// detail: how small a part is kept, and a blur before tracing
 const DETAIL = {
-  smooth: { ltres: 2, qtres: 2, pathomit: 16, blurradius: 2, blurdelta: 20 },
-  balanced: { ltres: 1, qtres: 1, pathomit: 8, blurradius: 0 },
-  fine: { ltres: 0.5, qtres: 0.5, pathomit: 2, blurradius: 0 },
+  smooth: { pathomit: 16, blurradius: 2, blurdelta: 20 },
+  balanced: { pathomit: 8, blurradius: 0 },
+  fine: { pathomit: 2, blurradius: 0 },
 };
+
+// Simplify (0-100), as Illustrator's Simplify: how far a curve may stray from
+// the traced edge, 0.5px (every point, jagged) to 4px (few points, smooth);
+// more strays shapes (a circle goes lumpy at 8). 33 is 1px, the old Balanced.
+export const SIMPLIFY_DEFAULT = 33;
+const tolerance = (simplify) => Math.round(0.5 * 8 ** (simplify / 100) * 100) / 100;
+
+// the anchor points of a traced SVG (its line and curve segments)
+export const pointsOf = (svg) => (svg.match(/[LQ] /g) || []).length;
 
 let worker = null;
 let next = 0;
@@ -41,13 +51,15 @@ function pixelsOf(bitmap, side) {
   return ctx.getImageData(0, 0, w, h);
 }
 
-export function vectorize(pixels, { colors = 8, detail = "balanced", weight = "regular" } = {}) {
+export function vectorize(pixels, { colors = 8, detail = "balanced", weight = "regular", simplify = SIMPLIFY_DEFAULT } = {}) {
   const line = colors === "line";
   const imageData = line ? pixels.line : pixels.color;
   worker ??= new Worker(new URL("./vectorizeWorker.js", import.meta.url), { type: "module" });
   const id = ++next;
   const options = {
     ...DETAIL[detail],
+    ltres: tolerance(simplify),
+    qtres: tolerance(simplify),
     numberofcolors: line ? 2 : colors,
     ...(line ? { lineArt: { cut: CUT[weight] } } : {}),
     colorquantcycles: 3,

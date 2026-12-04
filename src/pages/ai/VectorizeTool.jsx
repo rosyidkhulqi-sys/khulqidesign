@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import "./ImageTool.css";
 import { askLogin } from "../../lib/authGate";
 import { forgetResult, keepResult, restoreResult } from "../../lib/aiKeep";
-import { pictureData, vectorize } from "../../lib/vectorize";
+import { SIMPLIFY_DEFAULT, pictureData, pointsOf, vectorize } from "../../lib/vectorize";
 
 const ACCEPT = "image/png,image/jpeg,image/webp";
 const COLORS = [[2, "2"], [4, "4"], [8, "8"], [16, "16"], ["line", "Line art"]];
@@ -24,6 +24,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
   const [colors, setColors] = useState(8);
   const [detail, setDetail] = useState("balanced");
   const [weight, setWeight] = useState("regular");
+  const [simplify, setSimplify] = useState(SIMPLIFY_DEFAULT);
   const [svg, setSvg] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -41,6 +42,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
       setColors(kept.colors);
       setDetail(kept.detail);
       if (kept.weight) setWeight(kept.weight);
+      if (kept.simplify != null) setSimplify(kept.simplify);
     }
     try {
       setPixels(await pictureData(f));
@@ -60,7 +62,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
     let alive = true;
     const timer = setTimeout(() => {
       setBusy(true);
-      vectorize(pixels, { colors, detail, weight })
+      vectorize(pixels, { colors, detail, weight, simplify })
         .then((out) => alive && setSvg(out))
         .catch((e) => alive && setError(e.message))
         .finally(() => alive && setBusy(false));
@@ -69,7 +71,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
       alive = false;
       clearTimeout(timer);
     };
-  }, [pixels, colors, detail, weight]);
+  }, [pixels, colors, detail, weight, simplify]);
 
   const pick = (list) => {
     const f = [...list].find((x) => /^image\/(png|jpeg|webp)$/.test(x.type));
@@ -94,7 +96,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
   const download = async () => {
     const blob = new Blob([svg], { type: "image/svg+xml" });
     if (!user) {
-      await keepResult("vectorize", file, blob, { colors, detail, weight });
+      await keepResult("vectorize", file, blob, { colors, detail, weight, simplify });
       askLogin("result");
       return;
     }
@@ -153,6 +155,11 @@ function VectorizeTool({ user, onOpenInCreate }) {
                 </button>
               ))}
             </div>
+            <label className="vz-simplify" title="Fewer points and smoother curves, as Illustrator's Simplify. Double-click to reset">
+              <span className="rc-label">Simplify</span>
+              <input type="range" min={0} max={100} value={simplify} onChange={(e) => setSimplify(Number(e.target.value))}
+                     onDoubleClick={() => setSimplify(SIMPLIFY_DEFAULT)} />
+            </label>
             {line && (
               <div className="pl-count" role="radiogroup" aria-label="Lines">
                 <span className="rc-label">Lines</span>
@@ -172,7 +179,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
               <div className="it-frame"><img src={before} alt="Your picture" /></div>
             </figure>
             <figure>
-              <figcaption>Vector{svg && !busy ? ` · ${kb} KB SVG` : ""}</figcaption>
+              <figcaption>Vector{svg && !busy ? ` · ${kb} KB SVG · ${pointsOf(svg).toLocaleString("en-US")} points` : ""}</figcaption>
               {/* line art is see-through: the checkerboard shows it */}
               <div className={`it-frame ${line ? "is-checker" : ""}`}>
                 {svgUrl && <img src={svgUrl} alt="Vector result" style={busy ? { opacity: 0.4 } : undefined} />}

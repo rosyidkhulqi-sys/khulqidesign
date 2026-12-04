@@ -270,8 +270,10 @@
 .pm-handle.is-on { cursor: grabbing; }
 .pm-handle.is-on::after { background: var(--red); transform: scale(1.25); }
 .pm-grid { fill: none; }
-.pm-bend { display: flex; align-items: center; gap: 8px; }
-.pm-bend input { width: 140px; accent-color: var(--red); }
+.pm-bend,
+.vz-simplify { display: flex; align-items: center; gap: 8px; }
+.pm-bend input,
+.vz-simplify input { width: 140px; accent-color: var(--red); }
 .it .pm-reset { align-self: center; font-size: 13px; }
 .pm-reset:hover { border-color: var(--white); color: var(--white); }
 
