@@ -320,3 +320,25 @@
   .tb-label { padding-top: 0; }
   .tb-fields { margin-left: 0; }
 }
+
+/* the Image tab's styles: each a library picture with its name, as Leonardo shows them */
+.ib-styles { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.ib-style {
+  display: grid;
+  gap: 6px;
+  width: 92px;
+  padding: 4px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: transparent;
+  color: #aeb3ba;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: center;
+  cursor: pointer;
+}
+.ib-style:hover { border-color: rgba(255, 255, 255, 0.35); color: white; }
+.ib-style.active { border-color: var(--white); color: white; box-shadow: 0 0 0 1px var(--white); }
+.ib-thumb { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: rgba(91, 140, 255, 0.14); }
+.ib-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ib-auto { color: #9db8ff; font-size: 20px; }

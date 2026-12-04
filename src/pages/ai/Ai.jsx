@@ -16,6 +16,8 @@ import { usageLine } from "../../lib/aiUsage";
 import { loadFont } from "../create/shared/createFonts";
 import TemplateThumb from "../../components/TemplateThumb";
 import TemplateBrief from "./TemplateBrief";
+import ImageBrief from "./ImageBrief";
+import { emptyImageBrief } from "../../lib/aiImage";
 import AnimateIcon from "./AnimateIcon";
 import ImageTool from "./ImageTool";
 import RecolorTool from "./RecolorTool";
@@ -105,7 +107,7 @@ const tools = [
   ["animate", "Animate an icon", "Turn an icon into a Lottie, GIF, MP4 or animated SVG, right in your browser.", ["Icons"]],
   ["template", "Template from text", "Describe a post or poster; AI fills one of our templates with your words and colors.", ["Templates"]],
   ["video", "Image to video", "Bring a vector or still frame to life as a short clip.", ["Vectors", "Footage"]],
-  ["image", "Generate an image", "New artwork in the style of our vector collections.", ["Vectors"]],
+  ["image", "Generate an image", "New pictures in the styles of our AI photo library: photo, flat, retro, 3D and more.", ["Photos"]],
   ["edit", "Edit an image", "Recolor a picture: click a color, choose a new one. Free, on your device. Swapping parts and extending come next.", ["Vectors", "Your pictures"]],
   ["cutout", "Remove background", "Cut the subject out of a photo or illustration. Free, on your device.", ["Your pictures"]],
   ["upscale", "Upscale", "Enlarge a picture 2× or 4× without losing sharpness. Free, on your device.", ["Your pictures"]],
@@ -153,6 +155,8 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
   // { busy } while Claude designs, then { template, usage } or { error }
   const [made, setMade] = useState(null);
   const [brief, setBrief] = useState(emptyBrief);
+  // the Image tab: style and artboard size, ready for the image models
+  const [imageBrief, setImageBrief] = useState(emptyImageBrief);
   // Edit an image: Recolor for everyone; AI edit (SVG) for admins
   const [editMode, setEditMode] = useState("recolor");
 
@@ -365,6 +369,7 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
           </div>
         )}
         {templateOpen && <TemplateBrief brief={brief} onChange={setBrief} />}
+        {isAdmin && kind === "image" && <ImageBrief brief={imageBrief} onChange={setImageBrief} />}
         {templateOpen && !made && (
           <p className="ai-note">
             <span className="ai-soon ai-trial">Admin trial</span>

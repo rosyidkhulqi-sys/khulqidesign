@@ -1,0 +1,31 @@
+// The Image tab's choices (pages/ai/ImageBrief.jsx): styles shown by our own
+// AI pictures, which will go to the image model as style references, and the
+// artboard sizes. For the image models to come (Gemini, OpenAI).
+
+// code: the library picture that shows the style (and will be its reference);
+// hint: words the style adds to the prompt
+export const IMAGE_STYLES = [
+  { id: "auto", label: "Auto", hint: "" },
+  { id: "photo", label: "Photo", code: "KD-PH-1631213", hint: "photorealistic photograph, natural light" },
+  { id: "flat", label: "Flat", code: "KD-PH-1683437", hint: "flat vector illustration, clean shapes" },
+  { id: "retro", label: "Retro", code: "KD-PH-7145921", hint: "vintage retro print, grain, muted colors" },
+  { id: "3d", label: "3D", code: "KD-PH-3537319", hint: "3D render, soft studio light" },
+  { id: "watercolor", label: "Watercolor", code: "KD-PH-1270906", hint: "watercolor painting on paper" },
+  { id: "line", label: "Line art", code: "KD-PH-4538148", hint: "botanical line drawing, ink on cream paper" },
+  { id: "abstract", label: "Abstract", code: "KD-PH-4423834", hint: "abstract flowing gradient shapes" },
+  { id: "neon", label: "Neon", code: "KD-PH-1870084", hint: "futuristic neon glow, dark background" },
+];
+
+// the artboard: a shape and its size in pixels (long side 1536, as image
+// models make them)
+export const IMAGE_SIZES = [
+  { id: "1:1", w: 1024, h: 1024 },
+  { id: "4:5", w: 1024, h: 1280 },
+  { id: "3:4", w: 1152, h: 1536 },
+  { id: "9:16", w: 864, h: 1536 },
+  { id: "16:9", w: 1536, h: 864 },
+  { id: "3:2", w: 1536, h: 1024 },
+  { id: "4:3", w: 1536, h: 1152 },
+];
+
+export const emptyImageBrief = { style: "auto", size: "1:1" };
