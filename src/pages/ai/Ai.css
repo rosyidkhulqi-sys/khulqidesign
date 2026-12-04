@@ -96,7 +96,7 @@
 
 .ai-tools {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 12px;
 }
 
@@ -152,7 +152,7 @@
 .ai-prompt-row input { height: 48px; font-size: 16px; }
 .ai-generate { height: 44px; padding: 0 22px; font-size: 15px; }
 .ai-note { font-size: 13px; }
-.ai-tools { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.ai-tools { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
 .ai-tool { gap: 10px; padding: 22px; }
 .ai-tool-icon { width: 44px; height: 44px; }
 .ai-tool .ai-soon { top: 22px; right: 22px; }
