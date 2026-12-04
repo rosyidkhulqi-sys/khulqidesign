@@ -344,3 +344,33 @@ a.ai-again { display: inline-flex; align-items: center; text-decoration: none; }
 .ib-thumb { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: rgba(91, 140, 255, 0.14); }
 .ib-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .ib-auto { color: #9db8ff; font-size: 20px; }
+
+/* comfort for long sessions (2026-12-04): fewer bright spots, a clear place
+   to type, softer cards; nothing moves */
+.ai-prompt-row input {
+  padding: 0 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  transition: background 0.2s;
+}
+.ai-prompt-row input:focus { background: rgba(255, 255, 255, 0.06); }
+.ai-prompt-row > svg { flex-shrink: 0; margin-right: -2px; }
+/* a waiting Generate stays red, only dim: no grey-white block to glare */
+.ai-generate:disabled { background: var(--red); color: white; opacity: 0.35; }
+.ai-generate { transition: background 0.2s, opacity 0.2s; }
+/* "Try it": a quiet outline; it lights up with its card */
+.ai-tool .ai-try {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: #c5c9ce;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.ai-tool.is-open:hover .ai-try { border-color: var(--white); background: var(--white); color: #111; }
+.ai-tool { border-color: rgba(255, 255, 255, 0.06); }
+.ai-tool.is-open { transition: border-color 0.2s, background 0.2s, transform 0.2s; }
+.ai-tool.is-open:hover { border-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.035); transform: translateY(-1px); }
+.ai-tool p { color: #a3a8af; line-height: 1.6; }
+.ai-tool-icon { background: rgba(255, 255, 255, 0.05); }
+@media (prefers-reduced-motion: reduce) {
+  .ai-tool.is-open:hover { transform: none; }
+}
