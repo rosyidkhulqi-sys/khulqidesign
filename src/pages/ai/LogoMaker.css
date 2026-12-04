@@ -27,9 +27,9 @@
   font-weight: 700;
   cursor: pointer;
 }
-/* red like the AI page's Generate; gray while it can't be pressed */
+/* red like the AI page's Generate; faded white while it can't be pressed, so it still shows */
 .lg-go:hover:not(:disabled) { background: var(--red-dark); }
-.lg-go:disabled { background: rgba(255, 255, 255, 0.1); color: #8d939b; cursor: default; }
+.lg-go:disabled { background: var(--white); color: #0b0b0c; opacity: 0.4; cursor: default; }
 
 .lg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lg-row > span { width: 56px; color: #9aa0a8; font-size: 13px; }
