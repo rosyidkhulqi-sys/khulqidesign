@@ -58,19 +58,19 @@ const kinds = [
 // a short guide per tab: what to write, and examples that fill the box
 const guides = {
   logo: {
-    placeholder: "Your brand name and what it does, like “Senja, a coffee roaster”",
+    placeholder: "Your brand name and what it does",
     examples: ["Senja, a coffee roaster", "Northline, a travel agency", "Bloom, a flower shop"],
   },
   image: {
-    placeholder: "Describe the artwork, like “a flat illustration of a city park in spring”",
+    placeholder: "Describe the artwork",
     examples: ["A flat city park in spring", "Hand-drawn autumn leaves pattern", "Bauhaus shapes in red and blue"],
   },
   video: {
-    placeholder: "Describe the motion, like “the clouds drift slowly to the right”",
+    placeholder: "Describe the motion",
     examples: ["Clouds drift slowly to the right", "Leaves fall and sway", "Gentle zoom into the scene"],
   },
   template: {
-    placeholder: "Describe the design, like “a Ramadan sale poster in green and gold”",
+    placeholder: "Describe the design",
     examples: ["A Ramadan sale poster in green and gold", "An Instagram post for a coffee shop opening", "A school event flyer for parents"],
   },
 };
