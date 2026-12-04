@@ -95,7 +95,8 @@ const glyphs = {
   edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>,
   cutout: <><circle cx="12" cy="9" r="4" /><path d="M5 21c1-4 4-6 7-6s6 2 7 6" /><path d="M3 3l3 3M21 3l-3 3" /></>,
   upscale: <><path d="M4 14v6h6M20 10V4h-6" /><path d="M4 20l7-7M20 4l-7 7" /></>,
-  vector: <><path d="M12 3l6 6-6 12-6-12z" /><circle cx="12" cy="11" r="1.6" /><path d="M12 3v6.4" /></>,
+  // the same pen as Create's Pen tool (shared/CreateIcons toolPen), one look across the site
+  vector: <g transform="rotate(45 12 12)"><path d="M9 3.5h6l1.8 7.5L12 20.5 7.2 11z" /><path d="M12 20.5v-6.9" /><circle cx="12" cy="12" r="1.4" /></g>,
   vectorize: <><path d="M4 20c4-1 6-6 8-10s4-6 8-6" /><rect x="2.5" y="18.5" width="3" height="3" rx="0.5" /><rect x="18.5" y="2.5" width="3" height="3" rx="0.5" /><circle cx="12" cy="11" r="1.6" /></>,
   "photo-mockup": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M8 9l7-1 1 7-7 1z" /><circle cx="8" cy="9" r="0.9" /><circle cx="15" cy="8" r="0.9" /><circle cx="16" cy="15" r="0.9" /><circle cx="9" cy="16" r="0.9" /></>,
   mockup: <><rect x="4" y="3" width="16" height="18" rx="2" /><rect x="8" y="7" width="8" height="8" rx="1" /><path d="M8 18h8" /></>,
