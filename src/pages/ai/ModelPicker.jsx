@@ -39,8 +39,9 @@ function ModelPicker({ value, onChange, task = "design", up = false }) {
   const q = query.trim().toLowerCase();
   // a model that can't do this tab's work is left out (Claude on Image), save
   // our Local AI, shown as the free picture tools
-  const fits = (m) => (m.does.includes(task) || m.does.includes("tools")) && (!q || `${m.name} ${m.desc}`.toLowerCase().includes(q));
-  const groups = PROVIDERS.map((p) => ({ ...p, models: p.models.filter((m) => fits(m) || ((m.does.includes(task) || m.does.includes("tools")) && p.name.toLowerCase().includes(q))) }))
+  const fits = (m) => !q || `${m.name} ${m.desc}`.toLowerCase().includes(q);
+  const useful = (m) => m.does.includes(task) || m.does.includes("tools");
+  const groups = PROVIDERS.map((p) => ({ ...p, models: p.models.filter((m) => useful(m) && (fits(m) || p.name.toLowerCase().includes(q))) }))
     .filter((p) => p.models.length);
   const shown = modelById(focus, task);
   const providerOf = (id) => (id === "auto" ? "auto" : PROVIDERS.find((p) => p.models.some((m) => m.id === id))?.id);
