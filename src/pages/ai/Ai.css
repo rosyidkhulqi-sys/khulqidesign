@@ -314,6 +314,3 @@
   .tb-label { padding-top: 0; }
   .tb-fields { margin-left: 0; }
 }
-
-/* admins: the Claude model for every Claude tool, under the prompt */
-.ai-model { margin-top: 12px; align-self: flex-start; }

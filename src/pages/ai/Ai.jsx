@@ -10,7 +10,8 @@ import { Sparkle } from "../../components/AiSearchButton";
 import { aiReady } from "../../lib/ai";
 import { briefPayload, emptyBrief, generateTemplate } from "../../lib/aiTemplate";
 import { supabase } from "../../lib/supabaseClient";
-import { AI_MODELS, aiModel, setAiModel } from "../../lib/aiModel";
+import { aiModel, setAiModel } from "../../lib/aiModel";
+import ModelPicker from "./ModelPicker";
 import { loadFont } from "../create/shared/createFonts";
 import TemplateThumb from "../../components/TemplateThumb";
 import TemplateBrief from "./TemplateBrief";
@@ -327,6 +328,8 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             placeholder={guides[kind]?.placeholder ?? guides.template.placeholder}
             aria-label="Describe what you want to create"
           />
+          {/* admins: the AI model, as Magnific's picker (paid models are their trial) */}
+          {isAdmin && <ModelPicker value={model} onChange={pickModel} task={kind === "image" || kind === "video" ? "image" : "design"} />}
           <button type="submit" className="ai-generate" disabled={!canGenerate}>
             {made?.busy ? "Designing…" : "Generate"}
           </button>
@@ -346,24 +349,6 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             <span className="ai-soon ai-trial">Admin trial</span>
             Claude designs an editable template from your words. It takes about half a minute.
           </p>
-        )}
-        {isAdmin && (
-          <div className="pl-count ai-model" role="radiogroup" aria-label="Claude model">
-            <span className="rc-label">Claude</span>
-            {AI_MODELS.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={model === id}
-                className={model === id ? "active" : ""}
-                onClick={() => pickModel(id)}
-                title={id === "auto" ? "Each tool's own model: Haiku for quick text, Sonnet for designs" : `Every Claude tool uses ${label}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
         )}
         {!aiReady && !templateOpen && !logoOpen && (
           <p className="ai-note">
