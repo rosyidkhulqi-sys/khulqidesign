@@ -5,10 +5,69 @@ import ImageTracer from "imagetracerjs";
 const INK = { r: 0, g: 0, b: 0, a: 255 };
 const PAPER = { r: 255, g: 255, b: 255, a: 255 };
 
-// Line art, as Illustrator's Image Trace does it: the picture becomes pure
-// black on white (a light blur first, so a faint pencil line stays one line
-// instead of dashes); a darker tone than `cut` counts as ink
-function inked(imageData, cut) {
+// a box blur of a tone map, `passes` times each way (3 is close to a Gaussian)
+function blur(src, w, h, radius, passes) {
+  if (radius < 1) return src;
+  let a = src;
+  const size = radius * 2 + 1;
+  for (let t = 0; t < passes; t++) {
+    for (const horizontal of [true, false]) {
+      const out = new Float32Array(w * h);
+      const len = horizontal ? w : h;
+      const lines = horizontal ? h : w;
+      for (let l = 0; l < lines; l++) {
+        const at = (k) => (horizontal ? l * w + k : k * w + l);
+        let acc = 0;
+        for (let k = -radius; k <= radius; k++) acc += a[at(Math.min(len - 1, Math.max(0, k)))];
+        for (let k = 0; k < len; k++) {
+          out[at(k)] = acc / size;
+          acc += a[at(Math.min(len - 1, k + radius + 1))] - a[at(Math.max(0, k - radius))];
+        }
+      }
+      a = out;
+    }
+  }
+  return a;
+}
+
+// the ink pixels' groups smaller than minArea are cleared (paper specks, dust)
+function despeckle(ink, w, h, minArea) {
+  const seen = new Uint8Array(w * h);
+  const stack = new Int32Array(w * h);
+  const group = new Int32Array(w * h);
+  for (let start = 0; start < ink.length; start++) {
+    if (!ink[start] || seen[start]) continue;
+    let top = 0;
+    let size = 0;
+    stack[top++] = start;
+    seen[start] = 1;
+    while (top) {
+      const p = stack[--top];
+      group[size++] = p;
+      const x = p % w;
+      const y = (p - x) / w;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          const q = yy * w + xx;
+          if (ink[q] && !seen[q]) {
+            seen[q] = 1;
+            stack[top++] = q;
+          }
+        }
+      }
+    }
+    if (size < minArea) for (let i = 0; i < size; i++) ink[group[i]] = 0;
+  }
+}
+
+// Line art, as Illustrator's Image Trace does it, from a scan or a phone
+// photo: the paper's own light is evened out (a shadow or a cream page is not
+// ink), a darker tone than `cut` (of white) counts as ink, the strokes' edges
+// are rounded so the traced lines flow instead of stepping, and specks go
+function inked(imageData, { cut, soften, speck }) {
   const { width: w, height: h, data } = imageData;
   const n = w * h;
   const gray = new Float32Array(n);
@@ -17,29 +76,60 @@ function inked(imageData, cut) {
     const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
     gray[p] = lum * a + 255 * (1 - a);
   }
-  // a 3x3 blur, darkest neighbour weighted in, so thin lines join up
-  const out = new ImageData(w, h);
-  const px = out.data;
+  // the paper: the brightest tone nearby (ink lifted out), widely blurred
+  const r = Math.max(4, Math.round(Math.max(w, h) / 60));
+  const step = Math.max(1, Math.round(r / 2));
+  const bright = new Float32Array(n);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let max = 0;
+      for (let dy = -r; dy <= r; dy += step) {
+        const yy = Math.min(h - 1, Math.max(0, y + dy));
+        for (let dx = -r; dx <= r; dx += step) {
+          const v = gray[yy * w + Math.min(w - 1, Math.max(0, x + dx))];
+          if (v > max) max = v;
+        }
+      }
+      bright[y * w + x] = max;
+    }
+  }
+  const paper = blur(bright, w, h, r, 2);
+  const even = new Float32Array(n);
+  for (let p = 0; p < n; p++) even[p] = Math.min(255, (255 * gray[p]) / Math.max(1, paper[p]));
+  // ink: darker than `cut`, the darkest neighbour weighted in so a faint
+  // pencil line stays one line instead of dashes
+  const ink = new Uint8Array(n);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       let sum = 0;
       let min = 255;
-      let count = 0;
       for (let dy = -1; dy <= 1; dy++) {
         const yy = Math.min(h - 1, Math.max(0, y + dy));
         for (let dx = -1; dx <= 1; dx++) {
-          const v = gray[yy * w + Math.min(w - 1, Math.max(0, x + dx))];
+          const v = even[yy * w + Math.min(w - 1, Math.max(0, x + dx))];
           sum += v;
-          count++;
           if (v < min) min = v;
         }
       }
-      const tone = 0.5 * gray[y * w + x] + 0.3 * (sum / count) + 0.2 * min;
-      const ink = tone < cut;
-      const i = (y * w + x) * 4;
-      px[i] = px[i + 1] = px[i + 2] = ink ? 0 : 255;
-      px[i + 3] = 255;
+      const p = y * w + x;
+      ink[p] = 0.5 * even[p] + 0.3 * (sum / 9) + 0.2 * min < cut ? 1 : 0;
     }
+  }
+  // smoother edges: a stroke's ragged edge (a pen on paper, a phone photo) is
+  // blurred and cut at half, so it rounds off; a truly thin line (a pencil
+  // line, hatching), little ink around it, is kept as it is
+  if (soften > 0) {
+    const mask = Float32Array.from(ink);
+    const near = blur(mask, w, h, soften, 2);
+    const around = blur(mask, w, h, soften * 2, 2);
+    for (let p = 0; p < n; p++) ink[p] = near[p] >= 0.5 || (ink[p] && around[p] < 0.25) ? 1 : 0;
+  }
+  despeckle(ink, w, h, speck);
+  const out = new ImageData(w, h);
+  const px = out.data;
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    px[i] = px[i + 1] = px[i + 2] = ink[p] ? 0 : 255;
+    px[i + 3] = 255;
   }
   return out;
 }
@@ -47,8 +137,9 @@ function inked(imageData, cut) {
 function trace(imageData, options) {
   if (!options.lineArt) return ImageTracer.imagedataToSVG(imageData, options);
   const { lineArt, ...rest } = options;
-  const data = ImageTracer.imagedataToTracedata(inked(imageData, lineArt.cut), {
+  const data = ImageTracer.imagedataToTracedata(inked(imageData, lineArt), {
     ...rest,
+    rightangleenhance: false, // curves flow; no forced square corners
     pal: [INK, PAPER],
     colorquantcycles: 1,
     blurradius: 0,

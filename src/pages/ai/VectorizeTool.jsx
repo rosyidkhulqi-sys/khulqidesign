@@ -165,7 +165,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
                 <span className="rc-label">Lines</span>
                 {WEIGHTS.map(([id, label]) => (
                   <button key={id} role="radio" aria-checked={weight === id} className={weight === id ? "active" : ""} onClick={() => setWeight(id)}
-                          title={id === "bold" ? "Faint pencil lines count too" : id === "light" ? "Only the darker lines" : undefined}>
+                          title={id === "bold" ? "Faint pencil lines count too" : id === "light" ? "Only strong lines: leaves out a notebook's ruled lines and faint marks" : undefined}>
                     {label}
                   </button>
                 ))}
@@ -205,7 +205,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
       <p className="it-note">
         Fewer colors and Smooth make clean, simple shapes (logos, icons); more colors and Fine keep detail
         (illustrations). Line art keeps just the black lines, on a transparent background: for sketches,
-        signatures and hand-drawn logos. Photos turn into a poster-like look. Runs on your device, free and unlimited.
+        signatures and hand-drawn logos; on lined paper, choose Light to leave the ruled lines out. Photos turn into a poster-like look. Runs on your device, free and unlimited.
       </p>
     </div>
   );

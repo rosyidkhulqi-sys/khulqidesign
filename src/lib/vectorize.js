@@ -9,7 +9,17 @@ const SIDE = 1000;
 const LINE_SIDE = 1800;
 
 // the tone below which a pixel is ink (0 black, 255 white)
-const CUT = { light: 150, regular: 185, bold: 215 };
+// (of the paper, evened out to white): Light leaves out ruled lines and faint
+// marks, Bold keeps a faint pencil line
+const CUT = { light: 140, regular: 175, bold: 210 };
+
+// line art per detail: how far edges are softened (px) and the smallest group
+// of ink kept, as a share of the picture (a speck of dust goes)
+const LINE_DETAIL = {
+  smooth: { soften: 3, speck: 8e-5 },
+  balanced: { soften: 2, speck: 3e-5 },
+  fine: { soften: 1, speck: 1e-5 },
+};
 
 // detail: how small a part is kept, and a blur before tracing
 const DETAIL = {
@@ -61,7 +71,15 @@ export function vectorize(pixels, { colors = 8, detail = "balanced", weight = "r
     ltres: tolerance(simplify),
     qtres: tolerance(simplify),
     numberofcolors: line ? 2 : colors,
-    ...(line ? { lineArt: { cut: CUT[weight] } } : {}),
+    ...(line
+      ? {
+        lineArt: {
+          cut: CUT[weight],
+          soften: LINE_DETAIL[detail].soften,
+          speck: Math.round(LINE_DETAIL[detail].speck * imageData.width * imageData.height),
+        },
+      }
+      : {}),
     colorquantcycles: 3,
     mincolorratio: 0,
     strokewidth: 0,
