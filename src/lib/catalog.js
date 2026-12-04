@@ -290,7 +290,7 @@ export async function fetchIconCatalog() {
     fetchAllIcons(),
     supabase
       .from("asset_sets")
-      .select("id, code, name, style, license, description, created_at")
+      .select("id, code, name, style, license, description, family, created_at")
       .eq("type", "icon")
       .eq("status", "published")
       .order("created_at", { ascending: false }),
@@ -310,6 +310,7 @@ export async function fetchIconCatalog() {
       style: set.style,
       license: set.license,
       description: set.description || "",
+      family: set.family || null,
     }));
   return { icons, sets };
 }

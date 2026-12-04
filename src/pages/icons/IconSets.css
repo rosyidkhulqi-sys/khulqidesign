@@ -191,3 +191,19 @@
   .set-grid { grid-template-columns: 1fr; }
   .set-head h1 { font-size: 26px; }
 }
+
+/* the same set in other styles: one chip per style, the open one lit */
+.set-styles { display: flex; flex-wrap: wrap; gap: 6px; }
+.set-styles button {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: transparent;
+  color: #c9ced6;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.set-styles button:hover:not(.active) { border-color: rgba(255, 255, 255, 0.3); color: var(--white); }
+.set-styles button.active { border-color: var(--white); background: var(--white); color: #0b0b0c; cursor: default; }

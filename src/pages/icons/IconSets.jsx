@@ -58,6 +58,7 @@ export function SetCard({ set, members, onOpen }) {
 function IconSetView({
   set,
   members,
+  styleSets = [],
   otherSets,
   user,
   setPage,
@@ -197,6 +198,22 @@ function IconSetView({
             {members.length} icons · <span className="set-cap">{set.style}</span> · by{" "}
             <strong>Khulqidesign</strong>
           </p>
+
+          {/* the same set drawn in other styles, as Flaticon's style switch */}
+          {styleSets.length > 1 && (
+            <>
+              <p className="set-label">Style</p>
+              <div className="set-styles" role="radiogroup" aria-label="Style">
+                {styleSets.map((s) => (
+                  <button key={s.id} type="button" role="radio" aria-checked={s.id === set.id}
+                          className={`set-cap${s.id === set.id ? " active" : ""}`}
+                          onClick={() => s.id !== set.id && onOpenSet(s)}>
+                    {s.style}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
           {/* CUSTOMIZE ALL */}
           <p className="set-label">Color for all icons</p>

@@ -230,6 +230,16 @@ function Icons({ setPage, initialSearch = "", user = null, onAnimate }) {
     ? icons.slice(0, 9).filter((i) => i.setId !== selected.setId).slice(0, 6)
     : [];
 
+  // the same icon (by name) in the same set drawn in other styles
+  const selectedSet = selected ? setOf(selected) : null;
+  const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const otherStyles = selectedSet?.family
+    ? iconSets
+      .filter((s) => s.family === selectedSet.family && s.id !== selectedSet.id)
+      .map((s) => membersOf(s).find((m) => sameName(m.name, selected.name)))
+      .filter(Boolean)
+    : [];
+
   const modal = selected && (
     <IconModal
       key={selected.code ?? selected.id}
@@ -238,6 +248,7 @@ function Icons({ setPage, initialSearch = "", user = null, onAnimate }) {
       initialSize={openWith?.px}
       set={setOf(selected)}
       setMembers={membersOf(setOf(selected))}
+      otherStyles={otherStyles}
       onOpenSet={showSet}
       related={related}
       user={user}
@@ -256,7 +267,9 @@ function Icons({ setPage, initialSearch = "", user = null, onAnimate }) {
           key={openSet.id}
           set={openSet}
           members={membersOf(openSet)}
-          otherSets={iconSets.filter((s) => s.id !== openSet.id)}
+          // the same set in other styles, then the rest
+          styleSets={openSet.family ? iconSets.filter((s) => s.family === openSet.family) : []}
+          otherSets={iconSets.filter((s) => s.id !== openSet.id && !(openSet.family && s.family === openSet.family))}
           user={user}
           setPage={setPage}
           onAuth={goAuth}

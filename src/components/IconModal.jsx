@@ -57,6 +57,7 @@ function IconModal({
   initialSize = 512,
   set: iconSet = null,
   setMembers = [],
+  otherStyles = [],
   onOpenSet,
   related = [],
   user = null,
@@ -393,7 +394,21 @@ function IconModal({
             <table className="asset-specs">
               <tbody>
                 <tr><th>Icon ID</th><td>{icon.code}</td></tr>
-                <tr><th>Style</th><td className="ie-cap">{icon.style}</td></tr>
+                <tr>
+                  <th>Style</th>
+                  <td className="ie-cap">
+                    {icon.style}
+                    {/* this icon in the same set's other styles */}
+                    {otherStyles.map((other) => (
+                      <span key={other.code ?? other.id}>
+                        {" · "}
+                        <button className="ie-link" onClick={() => onSelect(other)} title={`This icon in ${other.style}`}>
+                          {other.style}
+                        </button>
+                      </span>
+                    ))}
+                  </td>
+                </tr>
                 <tr><th>Category</th><td className="ie-cap">{icon.category}</td></tr>
                 <tr><th>Formats</th><td>SVG, PNG · 16–512 px</td></tr>
                 <tr><th>Canvas</th><td>512 × 512 px</td></tr>
