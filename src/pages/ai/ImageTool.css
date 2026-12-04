@@ -262,6 +262,11 @@
 .pm-grid { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
 .pm-handle { fill: #fff; stroke: var(--red); stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }
 .pm-handle.is-on { cursor: grabbing; fill: var(--red); }
+.pm-handle.is-inner { fill: var(--red); stroke: #fff; }
+.pm-grid { fill: none; }
+.pm-bend { display: flex; align-items: center; gap: 8px; }
+.pm-bend input { width: 140px; accent-color: var(--red); }
+.pm-reset { align-self: center; }
 
 .mk-design-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .mk-own { align-content: center; justify-items: center; min-height: 100%; padding: 24px 16px; border-style: dashed; text-align: center; }

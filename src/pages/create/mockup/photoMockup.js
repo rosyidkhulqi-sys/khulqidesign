@@ -116,24 +116,48 @@ function sample([w, h]) {
   return c;
 }
 
+// a point on a cubic Bezier through 4 control points
+const cubic = (p, t) => {
+  const s = 1 - t;
+  const w = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
+  return [0, 1].map((a) => w[0] * p[0][a] + w[1] * p[1][a] + w[2] * p[2][a] + w[3] * p[3][a]);
+};
+
+// the outline of a warped area: its four Bezier edges, sampled
+export function meshOutline(mesh, steps = 24) {
+  const edges = [
+    [mesh[0], mesh[1], mesh[2], mesh[3]],
+    [mesh[3], mesh[7], mesh[11], mesh[15]],
+    [mesh[15], mesh[14], mesh[13], mesh[12]],
+    [mesh[12], mesh[8], mesh[4], mesh[0]],
+  ];
+  return edges.flatMap((e) => Array.from({ length: steps }, (_, i) => cubic(e, i / steps)));
+}
+
 /**
  * photo: an image or canvas; quad: its 4 corners in the photo's pixels, top
- * left, top right, bottom right, bottom left; look: "flat" | "fabric".
+ * left, top right, bottom right, bottom left; look: "flat" | "fabric";
+ * mesh: optional, a Warp, as Photoshop's: 16 Bezier control points (4 rows
+ * of 4, top left first) in the photo's pixels, its corners the quad's.
  * Returns the mockup ({ code, title, premium, custom }) for the Studio.
  */
-export function openPhotoMockup(photo, quad, { look = "flat", title = "My photo" } = {}) {
+export function openPhotoMockup(photo, quad, { look = "flat", title = "My photo", mesh = null } = {}) {
   const k = Math.min(1, MAX_SIDE / Math.max(photo.width, photo.height));
   const W = Math.round(photo.width * k);
   const H = Math.round(photo.height * k);
   const base = makeCanvas(W, H);
   base.getContext("2d").drawImage(photo, 0, 0, W, H);
   const q = quad.map(([x, y]) => [x * k, y * k]);
+  const m = mesh?.map(([x, y]) => [x * k, y * k]) ?? null;
 
   // the design's own size: the area's mean width and height
   const cw = Math.max(16, Math.round((dist(q[0], q[1]) + dist(q[3], q[2])) / 2));
   const ch = Math.max(16, Math.round((dist(q[0], q[3]) + dist(q[1], q[2])) / 2));
-  const xs = q.map((p) => p[0]);
-  const ys = q.map((p) => p[1]);
+  // a Bezier area lies inside its control points, so they bound it
+  const outline = m ? meshOutline(m) : q;
+  const all = m ?? q;
+  const xs = all.map((p) => p[0]);
+  const ys = all.map((p) => p[1]);
   const bx = Math.max(0, Math.floor(Math.min(...xs)));
   const by = Math.max(0, Math.floor(Math.min(...ys)));
   const bw = Math.max(1, Math.min(W, Math.ceil(Math.max(...xs))) - bx);
@@ -147,7 +171,7 @@ export function openPhotoMockup(photo, quad, { look = "flat", title = "My photo"
   mctx.fillRect(0, 0, bw, bh);
   mctx.fillStyle = "#fff";
   mctx.beginPath();
-  q.forEach(([x, y], i) => (i ? mctx.lineTo(x - bx, y - by) : mctx.moveTo(x - bx, y - by)));
+  outline.forEach(([x, y], i) => (i ? mctx.lineTo(x - bx, y - by) : mctx.moveTo(x - bx, y - by)));
   mctx.closePath();
   mctx.fill();
 
@@ -159,10 +183,19 @@ export function openPhotoMockup(photo, quad, { look = "flat", title = "My photo"
     designs: [{ name: "Design", content: [cw, ch] }],
     slots: [{
       design: 0,
-      bounds: [0, 0, cw, ch],
-      // a flat 4x4 Bezier mesh: no bend, the quad gives the perspective
-      mesh: Array.from({ length: 16 }, (_, n) => [((n % 4) / 3) * cw, (Math.floor(n / 4) / 3) * ch]),
-      quad: q.flat(),
+      ...(m
+        ? {
+          // a Warp: the mesh is in the kit's own pixels, so its map is plain
+          bounds: [0, 0, W, H],
+          mesh: m,
+          quad: [0, 0, W, 0, W, H, 0, H],
+        }
+        : {
+          // a flat 4x4 Bezier mesh: no bend, the quad gives the perspective
+          bounds: [0, 0, cw, ch],
+          mesh: Array.from({ length: 16 }, (_, n) => [((n % 4) / 3) * cw, (Math.floor(n / 4) / 3) * ch]),
+          quad: q.flat(),
+        }),
       box,
       blend: "normal",
       opacity: 1,
