@@ -79,10 +79,26 @@ export function recolor(markup, color) {
     .replace(/\b(fill|stroke):\s*(?!none)[^;"]+/g, `$1:${color}`);
 }
 
+// Apple's app-icon shape: a superellipse (|x|^5 + |y|^5 = 1), whose corners
+// flow into the sides with no visible joint, unlike a rect with round corners
+const SQUIRCLE = (() => {
+  const n = 5;
+  const points = [];
+  for (let i = 0; i < 144; i++) {
+    const t = (i / 144) * 2 * Math.PI;
+    const c = Math.cos(t);
+    const sn = Math.sin(t);
+    const x = 256 + 256 * Math.sign(c) * Math.abs(c) ** (2 / n);
+    const y = 256 + 256 * Math.sign(sn) * Math.abs(sn) ** (2 / n);
+    points.push(`${x.toFixed(1)} ${y.toFixed(1)}`);
+  }
+  return `M${points.join("L")}Z`;
+})();
+
 const backgrounds = {
   circle: (c) => `<circle cx="256" cy="256" r="256" fill="${c}"/>`,
   square: (c) => `<rect width="512" height="512" fill="${c}"/>`,
-  rounded: (c) => `<rect width="512" height="512" rx="104" fill="${c}"/>`,
+  rounded: (c) => `<path d="${SQUIRCLE}" fill="${c}"/>`,
 };
 
 // color recolors the whole icon (glyph, outline); with color null the palette
