@@ -234,6 +234,26 @@ function flatBackgroundOf(bitmap) {
   return close / border.length >= 0.92 ? bg : null;
 }
 
+// A logo or flat vector, not a shaded illustration or photo: a few flat
+// colors make up nearly all of it (sixteen color cells, each 8 levels a
+// channel wide, cover 95%; a logo scores ~0.99, a shaded illustration ~0.7)
+function flatGraphic(bitmap) {
+  const side = 256;
+  const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+  const w = Math.max(8, Math.round(bitmap.width * scale));
+  const h = Math.max(8, Math.round(bitmap.height * scale));
+  const ctx = canvasOf(w, h).getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  const cells = new Map();
+  for (let i = 0; i < data.length; i += 4) {
+    const key = ((data[i] >> 3) << 10) | ((data[i + 1] >> 3) << 5) | (data[i + 2] >> 3);
+    cells.set(key, (cells.get(key) || 0) + 1);
+  }
+  const top = [...cells.values()].sort((a, b) => b - a).slice(0, 16).reduce((a, b) => a + b, 0);
+  return top / (w * h) >= 0.95;
+}
+
 // alpha from the distance to the background color: up to NEAR it's background,
 // from FAR it's subject, a soft edge in between. NEAR is wide enough for the
 // slight shading and pale strips AI pictures often have along their edges
@@ -444,9 +464,11 @@ export async function removeBackground(file, onStep, options) {
   // gap between legs goes and skin near the background's color stays (by
   // color alone the two can't be told apart)
   const flat = flatBackgroundOf(bitmap);
-  if (flat && !clearEnclosed) {
+  // a logo or flat vector clears its enclosed areas by color too (the
+  // counter of an O): it has no shaded skin or cloth to lose
+  if (flat && (!clearEnclosed || flatGraphic(bitmap))) {
     onStep?.("Finding the subject", 0);
-    return keyOutBackground(bitmap, flat, onStep, cropToSubject, false);
+    return keyOutBackground(bitmap, flat, onStep, cropToSubject, clearEnclosed);
   }
 
   onStep?.("Loading the AI model", 0);
