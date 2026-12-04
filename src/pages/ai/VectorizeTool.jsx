@@ -1,0 +1,188 @@
+// Vectorize: a picture (a sketch, a logo, flat artwork) becomes an SVG of
+// flat color shapes, as Vectorizer.ai and Illustrator's Image Trace do. Pick
+// how many colors and how much detail; the result shows beside the picture,
+// opens in Create as editable shapes, or downloads as SVG (an account needed,
+// as with the other tools; the picture and result are kept while the visitor
+// logs in). Runs on this device: free, nothing uploaded.
+import { useEffect, useRef, useState } from "react";
+import "./ImageTool.css";
+import { askLogin } from "../../lib/authGate";
+import { forgetResult, keepResult, restoreResult } from "../../lib/aiKeep";
+import { pictureData, vectorize } from "../../lib/vectorize";
+
+const ACCEPT = "image/png,image/jpeg,image/webp";
+const COLORS = [2, 4, 8, 16];
+const DETAILS = [["smooth", "Smooth"], ["balanced", "Balanced"], ["fine", "Fine"]];
+
+function VectorizeTool({ user, onOpenInCreate }) {
+  const [file, setFile] = useState(null);
+  const [before, setBefore] = useState(null);
+  const [pixels, setPixels] = useState(null);
+  const [colors, setColors] = useState(8);
+  const [detail, setDetail] = useState("balanced");
+  const [svg, setSvg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const input = useRef(null);
+
+  useEffect(() => () => before && URL.revokeObjectURL(before), [before]);
+
+  const open = async (f, kept = null) => {
+    setError(null);
+    setSvg(null);
+    setFile(f);
+    setBefore(URL.createObjectURL(f));
+    if (kept) {
+      setColors(kept.colors);
+      setDetail(kept.detail);
+    }
+    try {
+      setPixels(await pictureData(f));
+    } catch {
+      setError("This picture couldn't be read. Try a PNG, JPG or WebP.");
+    }
+  };
+
+  // back from logging in to download: the same picture and choices
+  useEffect(() => {
+    restoreResult("vectorize").then((k) => k && open(k.file, k.option));
+  }, []);
+
+  // traced again a moment after the colors or detail change
+  useEffect(() => {
+    if (!pixels) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      setBusy(true);
+      vectorize(pixels, { colors, detail })
+        .then((out) => alive && setSvg(out))
+        .catch((e) => alive && setError(e.message))
+        .finally(() => alive && setBusy(false));
+    }, 150);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [pixels, colors, detail]);
+
+  const pick = (list) => {
+    const f = [...list].find((x) => /^image\/(png|jpeg|webp)$/.test(x.type));
+    if (!f) {
+      setError("Choose a PNG, JPG or WebP picture.");
+      return;
+    }
+    open(f);
+  };
+
+  const clear = () => {
+    forgetResult();
+    setFile(null);
+    setBefore(null);
+    setPixels(null);
+    setSvg(null);
+    setError(null);
+  };
+
+  const base = () => file.name.replace(/\.[^.]+$/, "");
+
+  const download = async () => {
+    const blob = new Blob([svg], { type: "image/svg+xml" });
+    if (!user) {
+      await keepResult("vectorize", file, blob, { colors, detail });
+      askLogin("result");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    forgetResult();
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${base()}-vector.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+
+  // a new design in Create the picture's shape, the vector filling it
+  const editInCreate = () => {
+    const w = 1080;
+    const h = Math.round((w * pixels.height) / pixels.width);
+    onOpenInCreate?.({
+      title: `${base()} vector`,
+      scene: { w, h, bg: "#ffffff", elements: [{ type: "svg", svg, x: 0, y: 0, w, h }] },
+    });
+  };
+
+  const svgUrl = svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null;
+  const kb = svg ? Math.max(1, Math.round(svg.length / 1024)) : 0;
+
+  return (
+    <div className="it">
+      {!file ? (
+        <div
+          className={`it-drop ${dragging ? "is-over" : ""}`}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files); }}
+        >
+          <strong>Drop a picture here</strong>
+          <span>A sketch, logo or flat artwork works best: PNG, JPG or WebP. It&apos;s traced on this device and never uploaded.</span>
+          <button onClick={() => input.current?.click()}>Choose a picture</button>
+        </div>
+      ) : (
+        <>
+          <div className="vz-options">
+            <div className="pl-count" role="radiogroup" aria-label="Colors">
+              <span className="rc-label">Colors</span>
+              {COLORS.map((n) => (
+                <button key={n} role="radio" aria-checked={colors === n} className={colors === n ? "active" : ""} onClick={() => setColors(n)}>
+                  {n}
+                </button>
+              ))}
+            </div>
+            <div className="pl-count" role="radiogroup" aria-label="Detail">
+              <span className="rc-label">Detail</span>
+              {DETAILS.map(([id, label]) => (
+                <button key={id} role="radio" aria-checked={detail === id} className={detail === id ? "active" : ""} onClick={() => setDetail(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="it-compare">
+            <figure>
+              <figcaption>Picture</figcaption>
+              <div className="it-frame"><img src={before} alt="Your picture" /></div>
+            </figure>
+            <figure>
+              <figcaption>Vector{svg && !busy ? ` · ${kb} KB SVG` : ""}</figcaption>
+              <div className="it-frame">
+                {svgUrl && <img src={svgUrl} alt="Vector result" style={busy ? { opacity: 0.4 } : undefined} />}
+                {busy && <span className="it-wait">Tracing…</span>}
+              </div>
+            </figure>
+          </div>
+
+          <div className="it-actions">
+            <button onClick={clear} title="Remove this picture and start again">Remove</button>
+            <button onClick={() => input.current?.click()}>Choose another</button>
+            <button onClick={editInCreate} disabled={!svg || busy}>Edit in Create</button>
+            <button className="it-primary" onClick={download} disabled={!svg || busy}>Download SVG</button>
+          </div>
+        </>
+      )}
+
+      <input ref={input} type="file" accept={ACCEPT} hidden
+             onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
+
+      {error && <p className="it-error">{error}</p>}
+
+      <p className="it-note">
+        Fewer colors and Smooth make clean, simple shapes (logos, icons); more colors and Fine keep detail
+        (illustrations). Photos turn into a poster-like look. Runs on your device, free and unlimited.
+      </p>
+    </div>
+  );
+}
+
+export default VectorizeTool;

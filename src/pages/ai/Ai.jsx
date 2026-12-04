@@ -22,9 +22,10 @@ import { MODELS, UPSCALE_MAX_SIDE, removeBackground, upscale } from "../../lib/a
 import LogoMaker from "./LogoMaker";
 import PaletteTool from "./PaletteTool";
 import MockupTool from "./MockupTool";
+import VectorizeTool from "./VectorizeTool";
 
 // tools that already work in the browser, without the AI backend
-const ready = new Set(["animate", "cutout", "upscale", "edit", "palette", "mockup"]);
+const ready = new Set(["animate", "cutout", "upscale", "edit", "palette", "mockup", "vectorize"]);
 // tools reached from the prompt box's tabs, so they get no card below
 const promptKinds = new Set(["logo", "image", "video", "template"]);
 
@@ -87,6 +88,7 @@ const glyphs = {
   edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>,
   cutout: <><circle cx="12" cy="9" r="4" /><path d="M5 21c1-4 4-6 7-6s6 2 7 6" /><path d="M3 3l3 3M21 3l-3 3" /></>,
   upscale: <><path d="M4 14v6h6M20 10V4h-6" /><path d="M4 20l7-7M20 4l-7 7" /></>,
+  vectorize: <><path d="M4 20c4-1 6-6 8-10s4-6 8-6" /><rect x="2.5" y="18.5" width="3" height="3" rx="0.5" /><rect x="18.5" y="2.5" width="3" height="3" rx="0.5" /><circle cx="12" cy="11" r="1.6" /></>,
   mockup: <><rect x="4" y="3" width="16" height="18" rx="2" /><rect x="8" y="7" width="8" height="8" rx="1" /><path d="M8 18h8" /></>,
   palette: <><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8l-.4-.9c-.5-1 .2-2.3 1.4-2.3H17a4 4 0 0 0 4-4c0-5-4-9-9-9z" /><circle cx="7.5" cy="11" r="1.2" /><circle cx="10.5" cy="7" r="1.2" /><circle cx="15" cy="7.5" r="1.2" /></>,
 };
@@ -100,6 +102,7 @@ const tools = [
   ["edit", "Edit an image", "Recolor a picture: click a color, choose a new one. Free, on your device. Swapping parts and extending come next.", ["Vectors", "Your pictures"]],
   ["cutout", "Remove background", "Cut the subject out of a photo or illustration. Free, on your device.", ["Your pictures"]],
   ["upscale", "Upscale", "Enlarge a picture 2× or 4× without losing sharpness. Free, on your device.", ["Your pictures"]],
+  ["vectorize", "Vectorize", "Turn a sketch, logo or flat picture into an SVG you can edit, in 2 to 16 colors. Free, on your device.", ["Your pictures"]],
   ["mockup", "Mockup from image", "Drop your design, pick a mockup: it opens in Create with your design already on it.", ["Mockups", "Your pictures"]],
   ["palette", "Palette from image", "The main colors of any picture, ready to copy as HEX or save as a palette card. Free, on your device.", ["Your pictures"]],
 ];
@@ -202,6 +205,20 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
           </div>
         )}
         {isAdmin && editMode === "ai" ? <SvgAiEdit /> : <RecolorTool user={user} />}
+      </section>
+    );
+  }
+
+  if (tool === "vectorize") {
+    return (
+      <section className="vectors-page ai-page">
+        <div className="library-head">
+          <Breadcrumb setPage={setPage} parent={{ label: "AI", onClick: () => setTool(null) }} current="Vectorize" />
+          <h1>
+            Vectorize <span className="library-count">Picture to SVG, on your device</span>
+          </h1>
+        </div>
+        <VectorizeTool user={user} onOpenInCreate={openInCreate} />
       </section>
     );
   }
