@@ -10,6 +10,7 @@
 // responsive while a model works. (onnxruntime's built-in proxy worker can't
 // be used: in the production build it loads the whole site into the worker.)
 import { PUBLIC_URL } from "./r2";
+import { guidedFilter } from "./guidedFilter";
 
 const CACHE = "kd-models-v1";
 
@@ -446,6 +447,43 @@ const EDGE_LOW = 0.08;
 const EDGE_HIGH = 0.92;
 // from this share the model's call (subject) wins over the color
 const EDGE_SUBJECT = 0.5;
+// Refine edge on a photo: the model's 320 px map, blown up, is a blurry
+// outline that cuts into a plate's rim and leaves a band of table around a
+// tortilla. As matting tools do, the map is run through a guided filter at
+// up to PHOTO_SIDE px (phones: less, for memory): it snaps to the photo's own
+// color edges, then the soft band left is tightened (PHOTO_LOW and below
+// clear, PHOTO_HIGH and above solid) so the edge is crisp without stair steps.
+const PHOTO_LOW = 0.2;
+const PHOTO_HIGH = 0.8;
+const photoSide = () =>
+  typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? 1024 : 1536;
+
+function photoMatte(bitmap, maskCanvas) {
+  const k = Math.min(1, photoSide() / Math.max(bitmap.width, bitmap.height));
+  const gw = Math.max(1, Math.round(bitmap.width * k));
+  const gh = Math.max(1, Math.round(bitmap.height * k));
+  const guide = canvasOf(gw, gh).getContext("2d", { willReadFrequently: true });
+  guide.drawImage(bitmap, 0, 0, gw, gh);
+  const rgba = guide.getImageData(0, 0, gw, gh).data;
+  const out = canvasOf(gw, gh);
+  const octx = out.getContext("2d", { willReadFrequently: true });
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = "high";
+  octx.drawImage(maskCanvas, 0, 0, gw, gh);
+  const data = octx.getImageData(0, 0, gw, gh);
+  const p = new Float32Array(gw * gh);
+  for (let i = 0; i < p.length; i++) p[i] = data.data[i * 4 + 3] / 255;
+  // the window spans the blown-up map's blur (about 2.5 map pixels)
+  const r = Math.max(4, Math.round((Math.max(gw, gh) / SIZE) * 2.5));
+  const q = guidedFilter(rgba, p, gw, gh, r, 1e-3);
+  for (let i = 0; i < p.length; i++) {
+    const t = Math.max(0, Math.min(1, (q[i] - PHOTO_LOW) / (PHOTO_HIGH - PHOTO_LOW)));
+    data.data[i * 4 + 3] = Math.round(t * t * (3 - 2 * t) * 255);
+  }
+  octx.putImageData(data, 0, 0);
+  return out;
+}
+
 const MEAN = [0.485, 0.456, 0.406];
 const STD = [0.229, 0.224, 0.225];
 
@@ -503,6 +541,9 @@ export async function removeBackground(file, onStep, options) {
     mdata.data[i * 4 + 3] = a;
   }
   mctx.putImageData(mdata, 0, 0);
+  // a photo (no plain background to refine by): the map follows the photo's
+  // own edges (see photoMatte)
+  const matteCanvas = flat ? maskCanvas : photoMatte(bitmap, maskCanvas);
 
   const background = nearestBackgroundCanvas(px, alpha, SIZE);
   const full = canvasOf(w, h);
@@ -530,7 +571,7 @@ export async function removeBackground(file, onStep, options) {
     sourceStripContext.clearRect(0, 0, w, stripHeight);
     sourceStripContext.drawImage(bitmap, 0, y, w, rows, 0, 0, w, rows);
     maskStripContext.clearRect(0, 0, w, stripHeight);
-    maskStripContext.drawImage(maskCanvas, 0, 0, SIZE, SIZE, 0, -y, w, h);
+    maskStripContext.drawImage(matteCanvas, 0, 0, matteCanvas.width, matteCanvas.height, 0, -y, w, h);
     if (backgroundStripContext) {
       backgroundStripContext.clearRect(0, 0, w, stripHeight);
       backgroundStripContext.drawImage(background, 0, 0, SIZE, SIZE, 0, -y, w, h);
