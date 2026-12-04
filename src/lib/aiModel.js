@@ -8,7 +8,10 @@ const KEY = "kd-ai-model";
 // does: what a model can make. "design": templates, layouts, text, SVG edits
 // (Claude writes them); "image": new pictures from words (Claude can't make
 // pixels); "tools": the picture tools (cutout, upscale), as our Local AI.
-// cost and speed: relative, until credits per model are set from real cost
+// cost: real tokens a typical job uses (measured in ai_generations: a
+// template ~3k, a headline set ~100). Tokens are about the same on every
+// Claude model; their price per token differs, and our credits will even
+// that out later. speed: as measured
 export const PROVIDERS = [
   {
     id: "local",
@@ -18,7 +21,7 @@ export const PROVIDERS = [
         id: "local",
         name: "Local AI",
         desc: "Runs on your device: free, unlimited, nothing uploaded. Remove background, Upscale, Vectorize, mockups.",
-        cost: "Free",
+        cost: "Free · no tokens",
         speed: "Seconds",
         does: ["tools"],
       },
@@ -28,9 +31,9 @@ export const PROVIDERS = [
     id: "claude",
     name: "Claude",
     models: [
-      { id: "haiku", name: "Claude Haiku", desc: "The fastest and cheapest: headlines, captions, quick layouts.", cost: "$", speed: "Fast", does: ["design"] },
-      { id: "sonnet", name: "Claude Sonnet", desc: "Balanced: full templates and SVG edits at a fair cost.", cost: "$$", speed: "~30 s a template", does: ["design"] },
-      { id: "opus", name: "Claude Opus", desc: "The most capable: the richest layouts, for when quality matters most.", cost: "$$$", speed: "Slower", does: ["design"] },
+      { id: "haiku", name: "Claude Haiku", desc: "The fastest and cheapest: headlines, captions, quick layouts.", cost: "~3k tokens", speed: "Fast", does: ["design"] },
+      { id: "sonnet", name: "Claude Sonnet", desc: "Balanced: full templates and SVG edits at a fair cost.", cost: "~3k tokens", speed: "~30 s a template", does: ["design"] },
+      { id: "opus", name: "Claude Opus", desc: "The most capable: the richest layouts, for when quality matters most.", cost: "~3k tokens", speed: "Slower", does: ["design"] },
     ],
   },
   {
@@ -53,14 +56,14 @@ export const PROVIDERS = [
 const AUTOS = {
   design: {
     uses: "Sonnet",
-    desc: "Runs Claude Sonnet for designs and Claude Haiku for quick text (headlines, captions). Every result shows the model that ran and its cost.",
-    cost: "$–$$",
+    desc: "Runs Claude Sonnet for designs and Claude Haiku for quick text (headlines, captions). Every result shows the model that ran and the tokens it used.",
+    cost: "~3k tokens",
     speed: "~30 s a template",
   },
   tools: {
     uses: "Local AI",
     desc: "Runs Local AI: free, on your device, nothing uploaded.",
-    cost: "Free",
+    cost: "Free · no tokens",
     speed: "Seconds",
   },
   image: {

@@ -4,6 +4,7 @@
 import { useRef, useState } from "react";
 import { Sparkle } from "../../../components/AiSearchButton";
 import { createElement, saveAiElement, writeText } from "../../../lib/aiCreate";
+import { usageLine } from "../../../lib/aiUsage";
 
 const tools = [
   ["element", "Generate an element", "Describe an illustration or an element, and it's drawn as a vector and placed on the page."],
@@ -223,7 +224,7 @@ function AiPanel({ aiReady, isAdmin, hasSelectedImage, operation, models, cutout
                     ))}
                   </div>
                 )}
-                {result?.usage && <p className="cp-ai-cost">${result.usage.costUsd} · {result.usage.seconds}s · {result.usage.model}</p>}
+                {result?.usage && <p className="cp-ai-cost">{usageLine(result.usage)}</p>}
               </form>
             )}
 

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import "./ImageTool.css";
 import Art from "./Art";
 import { drawSvg, editSvg, problemsOf, safeSvg } from "../../lib/aiSvg";
+import { usageLine } from "../../lib/aiUsage";
 
 const IDEAS = ["Make the main shape red", "Replace the star with a heart", "Remove the background", "Extend to 16:9 with matching shapes"];
 
@@ -178,8 +179,7 @@ function SvgAiEdit() {
                 <em>{result.fixed ? "Checked: an empty area was found and fixed." : `Checked: ${result.left.join("; ")}.`}</em>
               )}
               <span>
-                {result.usage.model} · {result.usage.input.toLocaleString()} in / {result.usage.output.toLocaleString()} out
-                · ${result.usage.costUsd} · {result.usage.seconds}s
+                {usageLine(result.usage)}
               </span>
             </p>
           )}

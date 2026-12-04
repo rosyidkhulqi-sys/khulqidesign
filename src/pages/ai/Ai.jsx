@@ -12,6 +12,7 @@ import { briefPayload, emptyBrief, generateTemplate } from "../../lib/aiTemplate
 import { supabase } from "../../lib/supabaseClient";
 import { aiModel, setAiModel } from "../../lib/aiModel";
 import ModelPicker from "./ModelPicker";
+import { usageLine } from "../../lib/aiUsage";
 import { loadFont } from "../create/shared/createFonts";
 import TemplateThumb from "../../components/TemplateThumb";
 import TemplateBrief from "./TemplateBrief";
@@ -397,11 +398,7 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
                 <button className="ai-again" onClick={generate}>Generate again</button>
                 {made.usage && (
                   <span className="ai-result-meta">
-                    {(made.usage.model ?? "").replace(/claude-|-5-5/g, "").replace(/\b\w/g, (c) => c.toUpperCase())} ·{" "}
-                    {(made.usage.input + made.usage.cached + made.usage.output).toLocaleString()} tokens
-                    ({made.usage.input.toLocaleString()} in, {made.usage.output.toLocaleString()} out) ·{" "}
-                    ${made.usage.costUsd?.toFixed(4)} · {made.usage.seconds} s
-                    {made.usage.passes > 1 ? " · 2 passes" : ""}
+                    {usageLine(made.usage)}
                   </span>
                 )}
                 {made.checks?.found?.length > 0 && (

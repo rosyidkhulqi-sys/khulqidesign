@@ -109,7 +109,7 @@ function ModelPicker({ value, onChange, task = "design", up = false }) {
             </div>
             <p>{shown.desc}</p>
             <div className="mp-stats">
-              <span><small>Cost</small>{shown.cost}</span>
+              <span><small>Tokens</small>{shown.cost}</span>
               <span><small>Speed</small>{shown.speed}</span>
             </div>
           </div>
