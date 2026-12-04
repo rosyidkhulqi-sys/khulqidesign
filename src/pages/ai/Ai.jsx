@@ -23,6 +23,8 @@ import LogoMaker from "./LogoMaker";
 
 // tools that already work in the browser, without the AI backend
 const ready = new Set(["animate", "cutout", "upscale", "edit"]);
+// tools reached from the prompt box's tabs, so they get no card below
+const promptKinds = new Set(["logo", "image", "video", "template"]);
 
 // in-browser image tools: free to run, no account needed
 const imageTools = {
@@ -50,7 +52,6 @@ const kinds = [
   ["image", "Image"],
   ["video", "Video"],
   ["template", "Template"],
-  ["animation", "Animation"],
 ];
 
 // a line icon per tool, in the site's 24px / 1.8 stroke style
@@ -300,20 +301,18 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
         </div>
       )}
 
-      <p className="ai-section">AI tools</p>
+      {/* every tool lives in one place: the prompt box above makes things
+          from words (Logo, Image, Video, Template); these cards are the
+          tools that work on an icon or a picture, so nothing shows twice */}
+      <p className="ai-section">More AI tools</p>
       <div className="ai-tools">
-        {tools.map(([id, name, text, from]) => {
-          // Template from text is an admin trial: for admins the card opens it
-          // in the prompt box above; everyone else still sees Coming soon
-          const trial = (id === "template" || id === "logo") && isAdmin;
-          const open = ready.has(id) || trial;
+        {tools.filter(([id]) => !promptKinds.has(id)).map(([id, name, text, from]) => {
+          const open = ready.has(id);
           const body = (
             <>
               <span className="ai-tool-icon"><Glyph name={id} /></span>
               <strong>{name}</strong>
-              {trial ? (
-                <span className="ai-soon ai-try">Admin trial</span>
-              ) : open ? (
+              {open ? (
                 <span className="ai-soon ai-try">Try it</span>
               ) : (
                 !aiReady && <span className="ai-soon">Coming soon</span>
@@ -323,11 +322,8 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             </>
           );
           // tools that work now open; the rest are a description for now
-          const go = trial
-            ? () => { setKind(id); document.querySelector(".ai-prompt")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
-            : () => { setTool(id); window.scrollTo(0, 0); };
           return open ? (
-            <button key={id} className="ai-tool is-open" onClick={go}>
+            <button key={id} className="ai-tool is-open" onClick={() => { setTool(id); window.scrollTo(0, 0); }}>
               {body}
             </button>
           ) : (
