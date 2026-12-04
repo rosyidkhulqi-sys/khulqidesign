@@ -90,7 +90,14 @@ Deno.serve(async (req) => {
       }),
     });
     const out = await res.json();
-    if (!res.ok) throw Object.assign(new Error(`${model}: ${res.status} ${JSON.stringify(out?.error ?? out).slice(0, 600)}`), { code: res.status === 429 ? "rate_limited" : undefined });
+    if (!res.ok) {
+      const raw = JSON.stringify(out?.error ?? out);
+      // a free key's image quota is 0: the model needs billing on the project
+      if (res.status === 429 && /free_tier[\s\S]*limit: 0/.test(raw)) {
+        throw Object.assign(new Error(`${model} isn't open on Gemini's free tier. Set up billing on the Khulqidesign project in Google AI Studio, then try again.`), { code: "needs_billing" });
+      }
+      throw Object.assign(new Error(`${model}: ${res.status} ${raw.slice(0, 600)}`), { code: res.status === 429 ? "rate_limited" : undefined });
+    }
 
     const u = out.usageMetadata ?? {};
     tally.input = u.promptTokenCount ?? 0;
@@ -117,7 +124,7 @@ Deno.serve(async (req) => {
       await logGeneration({ user_id: who.userId, kind: "image", prompt: prompt || "image", status: code === "refused" ? "refused" : "failed" }, tally, started);
     }
     const detail = who?.isAdmin ? String((e as Error)?.message ?? e) : undefined;
-    if (code) return reply({ error: code, detail }, code === "refused" ? 422 : code === "rate_limited" ? 429 : 502, origin);
+    if (code) return reply({ error: code, detail }, code === "refused" ? 422 : code === "rate_limited" || code === "needs_billing" ? 429 : 502, origin);
     return reply({ error: "failed", detail }, 500, origin);
   }
 });
