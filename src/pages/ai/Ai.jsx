@@ -225,8 +225,6 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
 
       {/* one prompt for every tool, as on Magnific */}
       <form className="ai-prompt" onSubmit={generate}>
-        {/* the tabs, and what the chosen one makes, on one line */}
-        <div className="ai-top">
         <div className="ai-kinds" role="radiogroup" aria-label="What to create">
           {kinds.map(([id, label]) => (
             <button
@@ -241,8 +239,8 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             </button>
           ))}
         </div>
+        {/* what the chosen tab makes, in one line */}
         <p className="ai-kind-text">{tools.find(([id]) => id === kind)?.[2]}</p>
-        </div>
         {logoOpen && <LogoMaker onOpen={openInCreate} />}
         {!logoOpen && <div className="ai-prompt-row">
           <Sparkle size={20} />
@@ -259,13 +257,10 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
         {/* a guide for a first try: an example fills the box, ready to edit */}
         {!logoOpen && guides[kind] && (
           <div className="ai-examples">
-            <span className="ai-try-label">Try</span>
+            <span>Try</span>
             {guides[kind].examples.map((x) => (
               <button key={x} type="button" onClick={() => setPrompt(x)}>{x}</button>
             ))}
-            {!aiReady && !templateOpen && (
-              <span className="ai-soon" title="AI tools open once your account and credits are live.">Coming soon</span>
-            )}
           </div>
         )}
         {templateOpen && <TemplateBrief brief={brief} onChange={setBrief} />}
@@ -275,7 +270,7 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             Claude designs an editable template from your words. It takes about half a minute.
           </p>
         )}
-        {!aiReady && !templateOpen && !logoOpen && !guides[kind] && (
+        {!aiReady && !templateOpen && !logoOpen && (
           <p className="ai-note">
             <span className="ai-soon">Coming soon</span>
             AI tools open once your account and credits are live.
