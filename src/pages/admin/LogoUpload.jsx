@@ -107,7 +107,7 @@ function LogoUpload({ onPublished }) {
     });
     // the published cards go, a Done note stays (as on The Noun Project)
     setItems((list) => list.filter((it) => it.status !== "done"));
-    if (published) setFinished({ published, failed: ready - published, where: batch.trim() || null });
+    setFinished({ published, where: batch.trim() || null });
     setPublishing(false);
     onPublished?.();
   };
@@ -116,7 +116,7 @@ function LogoUpload({ onPublished }) {
 
   return (
     <>
-      <DoneNote finished={finished} noun={["logo", "logos"]} onClose={() => setFinished(null)} />
+      <DoneNote finished={finished} noun={["logo", "logos"]} items={items} onClose={() => setFinished(null)} />
       <BatchField type="logo" value={batch} onChange={setBatch} disabled={publishing} />
       {batchError && <p className="ad-error">{batchError}</p>}
       <div

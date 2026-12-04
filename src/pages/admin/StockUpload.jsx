@@ -142,14 +142,14 @@ function StockUpload({ kind, onPublished }) {
       }
     });
     setItems((list) => list.filter((it) => it.status !== "done"));
-    if (published) setFinished({ published, failed: queue.length - published, where: batch.trim() || null });
+    setFinished({ published, where: batch.trim() || null });
     setPublishing(false);
     onPublished?.();
   };
 
   return (
     <>
-      <DoneNote finished={finished} noun={noun} onClose={() => setFinished(null)} />
+      <DoneNote finished={finished} noun={noun} items={items} onClose={() => setFinished(null)} />
       <BatchField type={kind} value={batch} onChange={setBatch} disabled={publishing} />
       {/* one row for the whole upload: its license and the AI label */}
       <div className="ad-upload-defaults">

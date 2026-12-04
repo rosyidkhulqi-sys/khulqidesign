@@ -175,7 +175,7 @@ function ElementUpload({ onPublished }) {
     });
     // the published cards go, a Done note stays (as on The Noun Project)
     setItems((list) => list.filter((it) => it.status !== "done"));
-    if (published) setFinished({ published, failed: ready - published, where: batch.trim() || null });
+    setFinished({ published, where: batch.trim() || null });
     setPublishing(false);
     onPublished?.();
   };
@@ -185,7 +185,7 @@ function ElementUpload({ onPublished }) {
 
   return (
     <>
-      <DoneNote finished={finished} noun={["file", "files"]} onClose={() => setFinished(null)} />
+      <DoneNote finished={finished} noun={["file", "files"]} items={items} onClose={() => setFinished(null)} />
       <BatchField type="element" value={batch} onChange={setBatch} disabled={publishing} />
       {/* one switch for the whole upload, as on Photos and Mockups; each file
           can still differ below */}

@@ -937,3 +937,6 @@
 .ad-review-empty { flex: 1; display: grid; place-content: center; gap: 12px; text-align: center; font-size: 15px; }
 .ad-review-empty button { padding: 8px 14px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; background: transparent; color: var(--white); font: inherit; cursor: pointer; }
 @media (max-width: 860px) { .ad-review-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; } }
+/* which files failed, and why */
+.ad-done-failed { display: grid; gap: 2px; margin: 6px 0 0; padding: 0; list-style: none; color: #c9a27f; font-size: 12.5px; }
+.ad-done-failed b { color: #e7e9ec; font-weight: 600; }

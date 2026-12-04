@@ -163,7 +163,7 @@ function Admin({ user, setPage }) {
     });
     // the published cards go, a Done note stays (as on The Noun Project)
     setItems((list) => list.filter((it) => it.status !== "done"));
-    if (published) setFinished({ published, failed: queue.length - published, where: batch.trim() || null });
+    setFinished({ published, where: batch.trim() || null });
     setPublishing(false);
     setPublished((n) => n + 1);
   };
@@ -233,7 +233,7 @@ function Admin({ user, setPage }) {
         </div>
       ) : (
       <>
-      <DoneNote finished={finished} noun={["vector", "vectors"]} onClose={() => setFinished(null)} />
+      <DoneNote finished={finished} noun={["vector", "vectors"]} items={items} onClose={() => setFinished(null)} />
       {/* DROP ZONE */}
       <BatchField type="vector" value={batch} onChange={setBatch} disabled={publishing} />
       {batchError && <p className="ad-error">{batchError}</p>}
