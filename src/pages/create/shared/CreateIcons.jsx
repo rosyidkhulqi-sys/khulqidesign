@@ -49,7 +49,7 @@ const paths = {
   toolPencil: <><path d="M4 20c2.5-1 3.5-3 6-3s3 2 5.5 2 3-1 4.5-2" /><path d="M8 13.5L16.5 5l2.5 2.5L10.5 16H8z" /></>,
   toolShape: <><rect x="3.5" y="10" width="9.5" height="9.5" rx="2" /><circle cx="15.5" cy="8.5" r="5" /></>,
   // a fountain-pen nib, tip at the bottom left as the Pencil's
-  toolPen: <g transform="rotate(45 12 12)"><path d="M9 3.5h6l1.8 7.5L12 20.5 7.2 11z" /><path d="M12 20.5v-6.9" /><circle cx="12" cy="12" r="1.4" /></g>,
+  toolPen: <><path d="M5.5 8.5C8 4.5 16 4.5 18.5 8.5" /><rect x="2.5" y="7.5" width="3" height="3" rx="0.6" /><rect x="18.5" y="7.5" width="3" height="3" rx="0.6" /><path d="M9.6 11h4.8l1.8 5.2L12 21.5l-4.2-5.3z" /><path d="M12 21.5v-4.3" /><circle cx="12" cy="15.8" r="1.2" /></>,
   toolLine: <><path d="M6.5 17.5l11-11" /><circle cx="5.5" cy="18.5" r="1.6" /><circle cx="18.5" cy="5.5" r="1.6" /></>,
   toolText: <path d="M5.5 6.5V5h13v1.5M12 5v14M9.5 19h5" />,
   dockMockup: <><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="M7 15l3.5-3.5 2.5 2.5 2-2 2 2" /><path d="M9 3h6" /></>,
