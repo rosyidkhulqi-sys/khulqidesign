@@ -142,6 +142,50 @@ function warpSlot(slot, design, content, makeCanvas, n = GRID) {
   return out;
 }
 
+// Photoshop's Displace: each pixel of the warped design is taken from a spot
+// moved by the map's tone there (mid gray stays, lighter and darker shift
+// opposite ways), so a design bends with the folds of fabric. map: a gray
+// canvas the layer's size; amount: the largest shift in px.
+export function displaceLayer(layer, map, amount, makeCanvas) {
+  const w = layer.width;
+  const h = layer.height;
+  const ctx = layer.getContext("2d", { willReadFrequently: true });
+  const src = ctx.getImageData(0, 0, w, h);
+  const m = makeCanvas(w, h);
+  const mctx = m.getContext("2d", { willReadFrequently: true });
+  mctx.drawImage(map, 0, 0, w, h);
+  const tone = mctx.getImageData(0, 0, w, h).data;
+  const out = ctx.createImageData(w, h);
+  const s = src.data;
+  const o = out.data;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const v = ((tone[i] - 128) / 128) * amount;
+      // bilinear, so the shifted design stays smooth; from outside the
+      // layer comes nothing (an edge row repeated would show as a band)
+      const fx = x + v;
+      const fy = y + v;
+      if (fx < 0 || fy < 0 || fx > w - 1.001 || fy > h - 1.001) continue;
+      const x0 = fx | 0;
+      const y0 = fy | 0;
+      const ax = fx - x0;
+      const ay = fy - y0;
+      const p00 = (y0 * w + x0) * 4;
+      const p10 = p00 + 4;
+      const p01 = p00 + w * 4;
+      const p11 = p01 + 4;
+      for (let c = 0; c < 4; c++) {
+        const top = s[p00 + c] * (1 - ax) + s[p10 + c] * ax;
+        const bottom = s[p01 + c] * (1 - ax) + s[p11 + c] * ax;
+        o[i + c] = top * (1 - ay) + bottom * ay;
+      }
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+  return layer;
+}
+
 // a grayscale mask as an alpha mask (white = shown)
 export function maskToAlpha(img, makeCanvas) {
   const c = makeCanvas(img.width, img.height);
@@ -206,6 +250,8 @@ export function renderMockup({ kit, images, designs = [], makeCanvas, grid = GRI
     const lctx = layer.getContext("2d");
     lctx.globalCompositeOperation = "destination-in";
     lctx.drawImage(images.masks[i], 0, 0, bw, bh);
+    // a photo mockup on fabric: the design, edges too, follows the folds
+    if (slot.displace && images.displace?.[i]) displaceLayer(layer, images.displace[i], slot.displace, makeCanvas);
     ctx.save();
     ctx.globalAlpha = slot.opacity;
     ctx.globalCompositeOperation = OP[slot.blend] || "source-over";

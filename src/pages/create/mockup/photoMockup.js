@@ -40,7 +40,59 @@ function shading(base, box) {
     }
   }
   for (let i = 0, p = 0; i < px.length; i += 4, p++) {
-    const v = Math.min(255, Math.round((lum[p] * 255) / white));
+    // a touch of contrast, so folds read as folds
+    const v = Math.min(255, Math.round(255 * Math.pow(Math.min(1, lum[p] / white), 1.6)));
+    px[i] = v;
+    px[i + 1] = v;
+    px[i + 2] = v;
+    px[i + 3] = 255;
+  }
+  ctx.putImageData(data, 0, 0);
+  return c;
+}
+
+// The displacement map: the area's tones, blurred (folds, not grain) and
+// centered on mid gray, as a displacement map is made for Photoshop
+function displacement(base, box) {
+  const [bx, by, bw, bh] = box;
+  const c = makeCanvas(bw, bh);
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(base, bx, by, bw, bh, 0, 0, bw, bh);
+  const data = ctx.getImageData(0, 0, bw, bh);
+  const px = data.data;
+  const n = bw * bh;
+  let lum = new Float32Array(n);
+  let sum = 0;
+  for (let i = 0, p = 0; p < n; i += 4, p++) {
+    lum[p] = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    sum += lum[p];
+  }
+  // a box blur, three passes each way (close to a Gaussian)
+  const radius = Math.max(2, Math.round(Math.max(bw, bh) / 160));
+  const pass = (src, horizontal) => {
+    const out = new Float32Array(n);
+    const len = horizontal ? bw : bh;
+    const lines = horizontal ? bh : bw;
+    for (let l = 0; l < lines; l++) {
+      const at = (k) => (horizontal ? l * bw + k : k * bw + l);
+      let acc = 0;
+      for (let k = -radius; k <= radius; k++) acc += src[at(Math.min(len - 1, Math.max(0, k)))];
+      for (let k = 0; k < len; k++) {
+        out[at(k)] = acc / (radius * 2 + 1);
+        acc += src[at(Math.min(len - 1, k + radius + 1))] - src[at(Math.max(0, k - radius))];
+      }
+    }
+    return out;
+  };
+  for (let t = 0; t < 3; t++) lum = pass(pass(lum, true), false);
+  // stretched to the area's own contrast, so soft folds count as much as
+  // deep ones (a white hoodie bends a design as a dark one does)
+  const mean = sum / n;
+  let dev = 0;
+  for (let p = 0; p < n; p++) dev += (lum[p] - mean) ** 2;
+  const std = Math.max(2, Math.sqrt(dev / n));
+  for (let i = 0, p = 0; p < n; i += 4, p++) {
+    const v = Math.min(255, Math.max(0, Math.round(128 + ((lum[p] - mean) / std) * 48)));
     px[i] = v;
     px[i + 1] = v;
     px[i + 2] = v;
@@ -116,6 +168,8 @@ export function openPhotoMockup(photo, quad, { look = "flat", title = "My photo"
       opacity: 1,
       mask: "s0-mask.png",
       clips: fabric ? [{ file: "s0-c0.png", blend: "multiply", opacity: 1, name: "Fabric & paper" }] : [],
+      // fabric bends the design along its folds (largest shift in px)
+      displace: fabric ? Math.max(6, Math.round(Math.max(bw, bh) / 45)) : 0,
     }],
     occluders: null,
   };
@@ -125,6 +179,7 @@ export function openPhotoMockup(photo, quad, { look = "flat", title = "My photo"
     clips: [fabric ? [shading(base, box)] : []],
     samples: [sample([cw, ch])],
     occluders: null,
+    displace: [fabric ? displacement(base, box) : null],
   };
 
   const code = `PHOTO-${Date.now().toString(36)}`;
