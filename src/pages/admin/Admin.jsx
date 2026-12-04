@@ -38,6 +38,7 @@ const TABS = [
   ["font", "Fonts", "OTF, TTF, WOFF2 + license"],
 ];
 import {
+  cmykFiles,
   pairFiles,
   unzipFiles,
   publishVector,
@@ -115,9 +116,10 @@ function Admin({ user, setPage }) {
 
     for (const item of fresh.filter((it) => it.status === "reading")) {
       try {
-        const meta = await readMetadata(item.jpg);
+        const [meta, cmyk] = await Promise.all([readMetadata(item.jpg), cmykFiles(item)]);
         update(item.base, {
           ...meta,
+          cmyk,
           title: shortTitle(meta.longTitle) || shortTitle(item.base),
           status: "ready",
           message: meta.keywords.length ? `${meta.keywords.length} keywords` : "No keywords in this JPG",
@@ -329,6 +331,13 @@ function Admin({ user, setPage }) {
                                  onChange={(e) => update(it.base, { useInCreate: e.target.checked })} />
                           Create
                         </label>
+                      )}
+                      {/* made in a CMYK document: fine in Chrome, but Safari can't
+                          read a CMYK JPG (scripts/eps-rgb makes RGB copies) */}
+                      {it.cmyk?.length > 0 && (
+                        <span className="ad-cmyk" title={`${it.cmyk.join(" and ")} in CMYK. Uploads fine in Chrome; Safari can't read a CMYK JPG. RGB copies: scripts/eps-rgb`}>
+                          CMYK
+                        </span>
                       )}
                       <span className="ad-file">{it.base}</span>
                     </div>

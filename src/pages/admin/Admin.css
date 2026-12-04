@@ -946,3 +946,6 @@
 .ad-later-styles span { flex: 1; }
 .ad-later-styles button { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: #c9ccd0; font: inherit; font-size: 12.5px; cursor: pointer; }
 .ad-later-styles button:hover:not(:disabled) { border-color: #5a5e64; color: var(--white); }
+
+/* a pair made in a CMYK document: a quiet warning, nothing blocked */
+.ad-cmyk { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border: 1px solid rgba(245, 158, 11, 0.5); border-radius: 999px; color: #fcd34d; font-size: 11.5px; font-weight: 700; cursor: help; }

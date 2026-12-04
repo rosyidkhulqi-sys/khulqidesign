@@ -97,6 +97,33 @@ export async function readMetadata(jpg) {
   return { longTitle, description, keywords, aiGenerated };
 }
 
+// Which files of a pair were made in a CMYK document: an Illustrator EPS
+// lists "%%DocumentProcessColors: Cyan Magenta Yellow Black" in its header
+// (an RGB one doesn't), and a JPG's frame header counts 4 color channels.
+// Only a sign for the admin row: the files still go up as they are.
+async function epsIsCmyk(eps) {
+  const head = await eps.slice(0, 65_536).text();
+  return /%%DocumentProcessColors:[^\r\n]*(Cyan|Magenta|Yellow)/.test(head);
+}
+async function jpgIsCmyk(jpg) {
+  const bytes = new Uint8Array(await jpg.slice(0, 262_144).arrayBuffer());
+  for (let i = 2; i + 9 < bytes.length; ) {
+    if (bytes[i] !== 0xff) return false;
+    const marker = bytes[i + 1];
+    // SOF0–SOF15, apart from DHT (C4), JPG (C8) and DAC (CC)
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return bytes[i + 9] === 4;
+    i += 2 + ((bytes[i + 2] << 8) | bytes[i + 3]);
+  }
+  return false;
+}
+export async function cmykFiles({ eps, jpg }) {
+  const [e, j] = await Promise.all([
+    eps ? epsIsCmyk(eps).catch(() => false) : false,
+    jpg ? jpgIsCmyk(jpg).catch(() => false) : false,
+  ]);
+  return [e && "EPS", j && "JPG"].filter(Boolean);
+}
+
 // "%%BoundingBox: 0 0 3000 3000" in the EPS header gives the artboard in pt
 export async function readArtboard(eps) {
   const head = await eps.slice(0, 16_384).text();
