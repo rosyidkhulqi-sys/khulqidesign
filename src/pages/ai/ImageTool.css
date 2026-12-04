@@ -272,7 +272,7 @@
 .pm-grid { fill: none; }
 .pm-bend { display: flex; align-items: center; gap: 8px; }
 .pm-bend input { width: 140px; accent-color: var(--red); }
-.pm-reset { align-self: center; }
+.it .pm-reset { align-self: center; font-size: 13px; }
 .pm-reset:hover { border-color: var(--white); color: var(--white); }
 
 .mk-design-actions { display: flex; flex-wrap: wrap; gap: 8px; }
