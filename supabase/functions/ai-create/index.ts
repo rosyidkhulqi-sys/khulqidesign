@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
       const tone = String(body?.tone ?? "friendly").slice(0, 40);
       const what = body?.kind === "caption" ? "captions" : "headlines";
       const answer = await askJson(client, {
-        model: modelFor("AI_TEXT_MODEL", HAIKU),
+        model: modelFor("AI_TEXT_MODEL", HAIKU, body?.model),
         effort: "low",
         system: TEXT_SYSTEM,
         message: `Write 4 ${what} in a ${tone} tone for: ${prompt}`,
@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
     }
 
     const answer = await askJson(client, {
-      model: modelFor("AI_ELEMENT_MODEL", SONNET),
+      model: modelFor("AI_ELEMENT_MODEL", SONNET, body?.model),
       effort: "high",
       system: ELEMENT_SYSTEM,
       message: `Draw: ${prompt}`,

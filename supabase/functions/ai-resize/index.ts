@@ -11,7 +11,7 @@
 // pictures, icons and groups stay exactly as they were. Backgrounds (things
 // covering the whole page) are left out: the browser stretches those itself.
 import Anthropic from "npm:@anthropic-ai/sdk@1.8.0";
-import { askJson, HAIKU, logGeneration, modelFor, newTally, reply, SONNET, usageOf, whoIs } from "../_shared/ai.ts";
+import { askJson, HAIKU, logGeneration, modelFor, pickedModel, newTally, reply, SONNET, usageOf, whoIs } from "../_shared/ai.ts";
 
 const MAX_PAGES = 30;
 const MAX_ELEMENTS = 60;
@@ -186,11 +186,12 @@ Deno.serve(async (req) => {
 
     // The cheap model first; when its placement fails the check, the next
     // model up does it again with the problems listed.
-    const first = modelFor("AI_RESIZE_MODEL", HAIKU);
+    const first = modelFor("AI_RESIZE_MODEL", HAIKU, body?.model);
     let layout = tidy(await askJson(client, { model: first, effort: "medium", system: SYSTEM, message, schema: SCHEMA }, tally));
     const found = check(pages, layout, to);
     let escalated = false;
-    if (found.length && first !== SONNET) {
+    // a model the admin picked is tried as it is, not moved up
+    if (found.length && first !== SONNET && !pickedModel(body?.model)) {
       const retry = `${message}\n\nA first attempt had these problems; avoid them:\n- ${found.join("\n- ")}`;
       const better = tidy(await askJson(client, { model: SONNET, effort: "medium", system: SYSTEM, message: retry, schema: SCHEMA }, tally));
       if (check(pages, better, to).length <= found.length) {

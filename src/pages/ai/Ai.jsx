@@ -10,6 +10,7 @@ import { Sparkle } from "../../components/AiSearchButton";
 import { aiReady } from "../../lib/ai";
 import { briefPayload, emptyBrief, generateTemplate } from "../../lib/aiTemplate";
 import { supabase } from "../../lib/supabaseClient";
+import { AI_MODELS, aiModel, setAiModel } from "../../lib/aiModel";
 import { loadFont } from "../create/shared/createFonts";
 import TemplateThumb from "../../components/TemplateThumb";
 import TemplateBrief from "./TemplateBrief";
@@ -136,6 +137,12 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
   const [prompt, setPrompt] = useState("");
   // Template from text is on for admins while it's being tried out
   const [isAdmin, setIsAdmin] = useState(false);
+  // admins only: the Claude model every Claude tool uses while they try it
+  const [model, setModel] = useState(aiModel);
+  const pickModel = (m) => {
+    setAiModel(m);
+    setModel(m);
+  };
   // { busy } while Claude designs, then { template, usage } or { error }
   const [made, setMade] = useState(null);
   const [brief, setBrief] = useState(emptyBrief);
@@ -339,6 +346,24 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             <span className="ai-soon ai-trial">Admin trial</span>
             Claude designs an editable template from your words. It takes about half a minute.
           </p>
+        )}
+        {isAdmin && (
+          <div className="pl-count ai-model" role="radiogroup" aria-label="Claude model">
+            <span className="rc-label">Claude</span>
+            {AI_MODELS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={model === id}
+                className={model === id ? "active" : ""}
+                onClick={() => pickModel(id)}
+                title={id === "auto" ? "Each tool's own model: Haiku for quick text, Sonnet for designs" : `Every Claude tool uses ${label}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         )}
         {!aiReady && !templateOpen && !logoOpen && (
           <p className="ai-note">

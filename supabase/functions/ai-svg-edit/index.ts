@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
     if (!key) return reply({ error: "not_configured", detail: "ANTHROPIC_API_KEY is not set in the function secrets." }, 503, origin);
     const client = new Anthropic({ apiKey: key });
 
-    const model = modelFor("AI_SVG_MODEL", SONNET);
+    const model = modelFor("AI_SVG_MODEL", SONNET, body?.model);
     const text = `INSTRUCTION\n${instruction}\n\nSVG\n${svg}`;
     const message = image
       ? [{ type: "image", source: { type: "base64", media_type: "image/png", data: image } }, { type: "text", text: `The picture above is this SVG as it looks now.\n\n${text}` }]

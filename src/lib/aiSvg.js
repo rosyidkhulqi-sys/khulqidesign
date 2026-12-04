@@ -1,6 +1,7 @@
 // Edit an image, step two (admin trial): Claude edits an SVG as asked, in
 // the ai-svg-edit Edge Function.
 import { supabase } from "./supabaseClient";
+import { withModel } from "./aiModel";
 
 const MESSAGES = {
   sign_in_required: "Log in first.",
@@ -16,7 +17,7 @@ const MESSAGES = {
 // -> { id, svg, summary, usage }; image: the SVG drawn as PNG (base64), fix:
 // this is a second pass over a first result
 export async function editSvg(svg, instruction, { image = null, fix = false } = {}) {
-  const { data, error } = await supabase.functions.invoke("ai-svg-edit", { body: { svg, instruction, image, fix } });
+  const { data, error } = await supabase.functions.invoke("ai-svg-edit", { body: withModel({ svg, instruction, image, fix }) });
   if (error) {
     let code, detail;
     try {

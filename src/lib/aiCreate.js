@@ -1,6 +1,7 @@
 // Create's AI tab (admin trial): an AI vector element and AI text, in the
 // ai-create Edge Function. Each use is logged with its cost.
 import { supabase } from "./supabaseClient";
+import { withModel } from "./aiModel";
 import { drawSvg, safeSvg } from "./aiSvg";
 
 const MESSAGES = {
@@ -14,7 +15,7 @@ const MESSAGES = {
 };
 
 async function call(body) {
-  const { data, error } = await supabase.functions.invoke("ai-create", { body });
+  const { data, error } = await supabase.functions.invoke("ai-create", { body: withModel(body) });
   if (error) {
     let code, detail;
     try {

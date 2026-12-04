@@ -1,6 +1,7 @@
 // Template from text: sends the description to our ai-template function,
 // which asks Claude for an editable design. The browser never holds an AI key.
 import { supabase } from "./supabaseClient";
+import { withModel } from "./aiModel";
 
 const MESSAGES = {
   sign_in_required: "Log in to generate a design.",
@@ -14,7 +15,7 @@ const MESSAGES = {
 // brief: { format, style, colors, content } (see pages/ai/TemplateBrief.jsx)
 // -> { id, template: { title, scene }, usage, checks }
 export async function generateTemplate(prompt, brief) {
-  const { data, error } = await supabase.functions.invoke("ai-template", { body: { prompt, brief } });
+  const { data, error } = await supabase.functions.invoke("ai-template", { body: withModel({ prompt, brief }) });
   if (error) {
     let code, detail;
     try {
@@ -56,7 +57,7 @@ export const briefPayload = (brief) => ({
 
 // AI resize: { from, to, pages: [{ elements }] } -> { id, pages: [{ elements: [{ id, x, y, w, fontSize }] }], usage }
 export async function aiResizeLayout(body) {
-  const { data, error } = await supabase.functions.invoke("ai-resize", { body });
+  const { data, error } = await supabase.functions.invoke("ai-resize", { body: withModel(body) });
   if (error) {
     let code, detail;
     try {

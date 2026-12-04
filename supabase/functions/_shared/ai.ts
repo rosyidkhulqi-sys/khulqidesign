@@ -22,8 +22,17 @@ const PRICES: Record<string, { input: number; cacheWrite: number; cacheRead: num
 };
 const KNOWN = Object.keys(PRICES);
 
-// the model a task uses: its secret if set to a known model, else the default
-export function modelFor(secret: string, fallback: string) {
+// An admin trying the tools picks the model on the AI page (Auto, Haiku,
+// Sonnet, Opus): the request's "model" names it. Only admins reach the AI
+// functions for now; once others do, only an admin's choice may count.
+const CHOICES: Record<string, string> = { haiku: HAIKU, sonnet: SONNET, opus: OPUS };
+export const pickedModel = (choice: unknown) => CHOICES[String(choice ?? "")] ?? null;
+
+// the model a task uses: the admin's pick, else its secret if set to a known
+// model, else the default
+export function modelFor(secret: string, fallback: string, choice?: unknown) {
+  const picked = pickedModel(choice);
+  if (picked) return picked;
   const chosen = Deno.env.get(secret)?.trim();
   return chosen && KNOWN.includes(chosen) ? chosen : fallback;
 }

@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
     if (!key) return reply({ error: "not_configured", detail: "ANTHROPIC_API_KEY is not set in the function secrets." }, 503, origin);
     const client = new Anthropic({ apiKey: key });
     // a design from nothing needs taste: Sonnet by default, half Opus's price
-    const model = modelFor("AI_TEMPLATE_MODEL", SONNET);
+    const model = modelFor("AI_TEMPLATE_MODEL", SONNET, body?.model);
     const design = (message: string) => askJson(client, { model, effort: "medium", system: SYSTEM, message, schema: SCHEMA }, tally);
 
     const ask = briefText(prompt, brief);
