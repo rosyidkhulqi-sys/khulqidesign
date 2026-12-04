@@ -87,6 +87,19 @@ function put(url, body, type, onLoaded) {
   });
 }
 
+// The bytes to send, copied into memory first. Safari can fail to send a
+// file straight from the disk (one dropped from an external drive, or one
+// kept in the browser's storage for an unpublished upload) and reports it
+// only as a network error, every try; a copy in memory always goes. If the
+// file itself can't be read, that's said plainly instead.
+async function inMemory(blob, type) {
+  try {
+    return new Blob([await blob.arrayBuffer()], { type: type || blob.type });
+  } catch {
+    throw new Error("This file couldn't be read from the disk (it changed, or the disk went to sleep). Remove it and drop it again; for hundreds of files Chrome is steadier");
+  }
+}
+
 // runs work() up to four times, waiting longer between tries
 async function withRetries(work, onRetry) {
   for (let attempt = 0; ; attempt++) {
@@ -111,7 +124,7 @@ async function uploadInParts({ bucket, key, file, type, onProgress }) {
     const worker = async () => {
       while (next < count) {
         const i = next++;
-        const chunk = file.slice(i * PART_SIZE, Math.min(file.size, (i + 1) * PART_SIZE));
+        const chunk = await inMemory(file.slice(i * PART_SIZE, Math.min(file.size, (i + 1) * PART_SIZE)));
         await withRetries(
           async () => {
             const { url } = await sign({ action: "mp-part", bucket, key, uploadId, part: i + 1 });
@@ -160,12 +173,13 @@ export async function uploadToR2({ bucket, key, file, contentType, onProgress, s
     }
   }
   if (whole) {
+    const body = await inMemory(file, type);
     let ready = signedUrl;
     await withRetries(
       async () => {
         const url = ready ?? (await sign({ action: "upload", bucket, key, contentType: type })).url;
         ready = null;
-        await put(url, file, type, (bytes) => onProgress?.(bytes / file.size));
+        await put(url, body, type, (bytes) => onProgress?.(bytes / file.size));
       },
       () => onProgress?.(0),
     );
