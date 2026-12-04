@@ -7,6 +7,7 @@ import { openBatch } from "./batches";
 import KeywordChips from "./KeywordChips";
 import { clearDraft, loadDraft, saveDraft } from "../../lib/drafts";
 import UploadProgress from "./UploadProgress";
+import { droppedGroups } from "./droppedFolders";
 import useUploadRun from "./useUploadRun";
 import { supabase } from "../../lib/supabaseClient";
 import {
@@ -109,15 +110,19 @@ function IconUpload({ onPublished }) {
   }, [restored, items, draft, setId, batch]);
 
   const chosen = sets.find((s) => s.id === setId) ?? null;
+  const chosenSet = chosen;
+  const currentItems = items;
   const license = chosen?.license ?? draft.license;
   const styleOfSet = chosen?.style ?? draft.style;
 
   const update = (key, patch) => setItems((list) => list.map((it) => (it.key === key ? { ...it, ...patch } : it)));
 
-  const addFiles = async (fileList) => {
-    setFinished(null);
+  // next: the next style's set starts empty, keeping the Done note
+  const addFiles = async (fileList, { next = false } = {}) => {
+    if (!next) setFinished(null);
+    const current = next ? [] : items;
     // a file that failed can be dropped again: its row is replaced
-    const svgs = [...fileList].filter((f) => /\.svg$/i.test(f.name) && !items.some((it) => it.key === f.name && it.status !== "error"));
+    const svgs = [...fileList].filter((f) => /\.svg$/i.test(f.name) && !current.some((it) => it.key === f.name && it.status !== "error"));
     // each copied into memory: a copy can't go stale, and it's what the draft
     // keeps (Safari can fail to read back a file kept as a file)
     const fresh = [];
@@ -158,27 +163,53 @@ function IconUpload({ onPublished }) {
     }
 
     // a new set takes the style its first file looks like
-    if (!setId && !items.length && fresh.length) {
+    let style = null;
+    if ((next || (!setId && !items.length)) && fresh.some((it) => it.file)) {
       try {
-        const first = await readSvg(fresh[0].file);
-        setDraft((d) => ({ ...d, style: first.style }));
+        style = (await readSvg(fresh.find((it) => it.file).file)).style;
+        setDraft((d) => ({ ...d, style }));
       } catch {
         /* keep the chosen style */
       }
     }
+    return { fresh, style };
+  };
+
+  // A drop of one set's folder with a subfolder per style: the first style
+  // fills the list now, the others wait and follow, one after another, each
+  // as the same set in its own style (details copied, family linked).
+  const [laterStyles, setLaterStyles] = useState([]);
+  const onDrop = async (dataTransfer) => {
+    const groups = (await droppedGroups(dataTransfer, (f) => /\.svg$/i.test(f.name))).filter((g) => g.files.length);
+    if (!groups.length) return;
+    const [first, ...rest] = groups;
+    if (rest.length) setLaterStyles((list) => [...list, ...rest]);
+    await addFiles(first.files);
+  };
+  // the next waiting style, once a set is published with nothing failed
+  const startNextStyle = async (source, group) => {
+    setSetId("");
+    setItems([]);
+    setDraft(emptySet);
+    const { fresh, style } = await addFiles(group.files, { next: true });
+    await copyFrom(source, { style, list: fresh, fresh: true });
   };
 
   // The same set in another style (Glyph after Outline): copy the set's
   // details, with the style word swapped in its name and description, and
   // each icon's name and keywords from the icon with the same file name.
   const [copying, setCopying] = useState(false);
-  const copyFrom = async (sourceId) => {
-    const source = sets.find((s) => s.id === sourceId);
+  // (source: a set or its id; for the next style of a folder drop, the
+  // style read from its files and its fresh list, as a new set)
+  const copyFrom = async (sourceOrId, { style: nextStyle = null, list = null, fresh = false } = {}) => {
+    const source = typeof sourceOrId === "object" ? sourceOrId : sets.find((s) => s.id === sourceOrId);
     if (!source) return;
+    const chosen = fresh ? null : chosenSet;
+    const items = list ?? currentItems;
     setCopying(true);
     try {
       const icons = await iconsOfSet(source.id);
-      const style = capitalize(draft.style);
+      const style = capitalize(nextStyle ?? draft.style);
       const swap = (text) => (text ?? "").replace(/\b(outline|glyph|flat|gradient|hand-drawn|hand drawn)\b/gi, style);
       if (!chosen) setDraft((d) => ({
         ...d,
@@ -300,6 +331,12 @@ function IconUpload({ onPublished }) {
     setFinished({ published, failed, setName: set.name });
     setPublishing(false);
     onPublished?.();
+    // the next style of a folder drop follows, once this one went up whole
+    if (!failed && laterStyles.length) {
+      const [nextGroup, ...rest] = laterStyles;
+      setLaterStyles(rest);
+      await startNextStyle(set, nextGroup);
+    }
   };
   const [finished, setFinished] = useState(null);
 
@@ -328,19 +365,30 @@ function IconUpload({ onPublished }) {
         className={`ad-drop ${dragging ? "is-over" : ""} ${items.length ? "is-small" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
-        onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
+        onDrop={(e) => { e.preventDefault(); setDragging(false); onDrop(e.dataTransfer); }}
       >
         <strong>{items.length ? "Drop more SVG icons" : "Drop SVG icons here"}</strong>
         {!items.length && (
           <span>
             One SVG per icon, ideally on a square artboard. Names come from the file names.
-            Every file is cleaned of scripts before it goes online.
+            Every file is cleaned of scripts before it goes online. A set&apos;s folder with a
+            folder per style (outline, glyph…) goes up one style after another, linked.
           </span>
         )}
         <button onClick={() => input.current?.click()}>{items.length ? "Add files" : "Choose SVG files"}</button>
         <input ref={input} type="file" multiple accept=".svg,image/svg+xml" hidden
                onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
       </div>
+      {/* the other styles of a dropped set folder, waiting their turn */}
+      {laterStyles.length > 0 && (
+        <p className="ad-later-styles" role="status">
+          <span>
+            Next: {laterStyles.map((g) => `${g.folder || "files"} (${g.files.length} SVG${g.files.length === 1 ? "" : "s"})`).join(", ")}.
+            After this set is published, each follows as the same set in its own style, with its details copied by file name.
+          </span>
+          <button type="button" onClick={() => setLaterStyles([])} disabled={publishing}>Don&apos;t add them</button>
+        </p>
+      )}
 
       {items.length > 0 && (
         <>

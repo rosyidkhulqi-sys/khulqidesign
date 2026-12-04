@@ -940,3 +940,9 @@
 /* which files failed, and why */
 .ad-done-failed { display: grid; gap: 2px; margin: 6px 0 0; padding: 0; list-style: none; color: #c9a27f; font-size: 12.5px; }
 .ad-done-failed b { color: #e7e9ec; font-weight: 600; }
+
+/* the other styles of a dropped set folder, waiting their turn */
+.ad-later-styles { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; color: #aeb0b2; font-size: 13px; }
+.ad-later-styles span { flex: 1; }
+.ad-later-styles button { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: #c9ccd0; font: inherit; font-size: 12.5px; cursor: pointer; }
+.ad-later-styles button:hover:not(:disabled) { border-color: #5a5e64; color: var(--white); }
