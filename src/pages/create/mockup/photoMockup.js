@@ -9,8 +9,10 @@ import { maskToAlpha } from "../../../lib/mockupRender";
 import { customKits } from "./renderPlaced";
 import { makeCanvas } from "./imageTools";
 
-// the kit's long side, as our kits
-const MAX_SIDE = 3000;
+// the kit's long side, as our kits; on a phone 2000 (sharp enough to share,
+// under half the memory, so an older phone's tab doesn't reload)
+const maxSide = () =>
+  typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? 2000 : 3000;
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -166,7 +168,7 @@ export function meshOutline(mesh, steps = 24) {
  * Returns the mockup ({ code, title, premium, custom }) for the Studio.
  */
 export function openPhotoMockup(photo, quad, { look = "flat", title = "My photo", mesh = null } = {}) {
-  const k = Math.min(1, MAX_SIDE / Math.max(photo.width, photo.height));
+  const k = Math.min(1, maxSide() / Math.max(photo.width, photo.height));
   const W = Math.round(photo.width * k);
   const H = Math.round(photo.height * k);
   const base = makeCanvas(W, H);

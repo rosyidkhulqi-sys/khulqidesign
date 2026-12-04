@@ -55,7 +55,7 @@ function PhotoMockupTool({ onOpen, initialFile = null }) {
   const [error, setError] = useState(null);
   const [dragging, setDragging] = useState(false);
   const input = useRef(null);
-  const svg = useRef(null);
+  const stage = useRef(null);
 
   useEffect(() => () => photo && URL.revokeObjectURL(photo.url), [photo]);
 
@@ -82,7 +82,7 @@ function PhotoMockupTool({ onOpen, initialFile = null }) {
 
   // a pointer position in the photo's pixels
   const at = (e) => {
-    const r = svg.current.getBoundingClientRect();
+    const r = stage.current.getBoundingClientRect();
     const { naturalWidth: w, naturalHeight: h } = photo.img;
     return [
       Math.min(w, Math.max(0, ((e.clientX - r.left) / r.width) * w)),
@@ -113,7 +113,6 @@ function PhotoMockupTool({ onOpen, initialFile = null }) {
 
   const w = photo?.img.naturalWidth ?? 1;
   const h = photo?.img.naturalHeight ?? 1;
-  const r = Math.max(w, h) / 90; // handle size, the same on any photo
   const H = quad ? homography([[0, 0], [1, 0], [1, 1], [0, 1]], quad) : null;
   // the warp's points before any drag: thirds of the area in perspective,
   // the middle ones lowered (or raised) by Bend so the rows curve
@@ -188,34 +187,34 @@ function PhotoMockupTool({ onOpen, initialFile = null }) {
             </span>
           </div>
 
-          <div className="pm-stage" style={{ width: `min(100%, calc(68vh * ${w / h}))`, aspectRatio: `${w} / ${h}` }}>
+          <div
+            ref={stage}
+            className="pm-stage"
+            style={{ width: `min(100%, calc(68vh * ${w / h}))`, aspectRatio: `${w} / ${h}` }}
+            onPointerMove={move}
+            onPointerUp={() => setDrag(null)}
+            onPointerCancel={() => setDrag(null)}
+          >
             <img src={photo.url} alt="Your photo" draggable={false} />
-            <svg
-              ref={svg}
-              viewBox={`0 0 ${w} ${h}`}
-              preserveAspectRatio="none"
-              onPointerMove={move}
-              onPointerUp={() => setDrag(null)}
-              onPointerLeave={() => setDrag(null)}
-            >
+            <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
               <polygon points={outline.map((p) => p.join(",")).join(" ")} className="pm-area" />
               {lines.map((pts, i) => (
                 <polyline key={i} points={pts.map((p) => p.join(",")).join(" ")} className="pm-grid" />
               ))}
-              {handles.map(({ id, p: [x, y], corner }) => (
-                <circle
-                  key={id}
-                  cx={x}
-                  cy={y}
-                  r={corner ? r : r * 0.75}
-                  className={`pm-handle ${corner ? "" : "is-inner"} ${drag === id ? "is-on" : ""}`}
-                  onPointerDown={(e) => {
-                    e.currentTarget.ownerSVGElement.setPointerCapture?.(e.pointerId);
-                    setDrag(id);
-                  }}
-                />
-              ))}
             </svg>
+            {/* the same size on screen on any photo, with a finger-sized touch area */}
+            {handles.map(({ id, p: [x, y], corner }) => (
+              <span
+                key={id}
+                className={`pm-handle ${corner ? "" : "is-inner"} ${drag === id ? "is-on" : ""}`}
+                style={{ left: `${(x / w) * 100}%`, top: `${(y / h) * 100}%` }}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  stage.current.setPointerCapture?.(e.pointerId);
+                  setDrag(id);
+                }}
+              />
+            ))}
           </div>
 
           <div className="it-actions">
