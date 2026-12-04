@@ -424,6 +424,8 @@ const SIZE = 320;
 // plain background
 const EDGE_LOW = 0.08;
 const EDGE_HIGH = 0.92;
+// from this share the model's call (subject) wins over the color
+const EDGE_SUBJECT = 0.5;
 const MEAN = [0.485, 0.456, 0.406];
 const STD = [0.229, 0.224, 0.225];
 
@@ -527,7 +529,13 @@ export async function removeBackground(file, onStep, options) {
       // model says.
       if (flat && maskAlpha > EDGE_LOW && maskAlpha < EDGE_HIGH) {
         const dist = Math.hypot(source.data[i] - flat[0], source.data[i + 1] - flat[1], source.data[i + 2] - flat[2]);
-        const a = Math.max(0, Math.min(1, (dist - KEY_NEAR) / (KEY_FAR - KEY_NEAR)));
+        // where the model leans to subject it stays solid, so pale cloth near
+        // the background's color (a white blouse on cream) isn't eaten; the
+        // color only sharpens the band's outer, background side
+        // (a narrow gap the model took as subject keeps a little background:
+        // skin shaded through the background's very color can't be told from
+        // it, and losing cloth or skin is worse)
+        const a = maskAlpha >= EDGE_SUBJECT ? 1 : Math.max(0, Math.min(1, (dist - KEY_NEAR) / (KEY_FAR - KEY_NEAR)));
         if (a > 0 && a < 1) {
           for (let c = 0; c < 3; c++) source.data[i + c] = clampByte((source.data[i + c] - (1 - a) * flat[c]) / Math.max(a, 0.08));
         }
