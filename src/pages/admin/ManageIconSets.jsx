@@ -10,7 +10,15 @@ import EditAsset from "./EditAsset";
 
 const PAGE_SIZE = 25;
 const MEMBER_PAGE_SIZE = 500;
-const SET_FIELDS = "id, code, name, style, category, license, status, description, keywords, created_at, icon_count:assets(count)";
+// a set's name without its style and filler words ("Autumn Glyph Icon Set"
+// → "Autumn"), offered as its family
+const familyHint = (name) => name
+  .replace(/\b(outline|glyph|flat|gradient|hand-?drawn|doodle|line|solid|icons?|sets?)\b/gi, "")
+  .replace(/[^\w&' -]/g, "")
+  .replace(/\s+/g, " ")
+  .trim();
+
+const SET_FIELDS = "id, code, name, style, category, license, status, description, keywords, family, created_at, icon_count:assets(count)";
 const ICON_FIELDS = "id, code, ref_code, source_name, title, description, keywords, category, industry, style, license, price_cents, sold_at, status, thumb_key, preview_key, preview_video_key, files, created_at";
 const blankFilters = { search: "", category: "", month: "", license: "", status: "", sort: "newest" };
 const capitalize = (value) => value.charAt(0).toUpperCase() + value.slice(1);
@@ -247,6 +255,7 @@ function ManageIconSets({ refreshKey }) {
       name: set.name ?? "",
       style: set.style ?? ICON_STYLES[0],
       description: set.description ?? "",
+      family: set.family ?? "",
       category: set.category ?? ICON_CATEGORIES[0],
       license: set.license ?? "free",
       keywords: (set.keywords ?? []).join(", "),
@@ -267,6 +276,7 @@ function ManageIconSets({ refreshKey }) {
       name,
       style: setDraft.style,
       description: setDraft.description.trim() || null,
+      family: setDraft.family.trim() || null,
       category: setDraft.category,
       license: setDraft.license,
       keywords,
@@ -668,6 +678,18 @@ function ManageIconSets({ refreshKey }) {
                   onChange={(event) => setSetDraft((draft) => ({ ...draft, description: event.target.value }))}
                   aria-label="Description"
                 />
+                {/* the same set in other styles: one family name links them */}
+                <input
+                  placeholder={`Family: the same set in other styles share it, e.g. ${familyHint(setDraft.name) || "Autumn"}`}
+                  value={setDraft.family}
+                  maxLength={40}
+                  list="ad-set-families"
+                  onChange={(event) => setSetDraft((draft) => ({ ...draft, family: event.target.value }))}
+                  aria-label="Family"
+                />
+                <datalist id="ad-set-families">
+                  {[...new Set((sets ?? []).map((item) => item.family).filter(Boolean))].map((family) => <option key={family} value={family} />)}
+                </datalist>
                 <KeywordChips
                   compact
                   label="Set keywords (find the set; each icon keeps its own)"
