@@ -1,10 +1,18 @@
 // A slider in one box with a picture of each end, as Illustrator's Simplify
 // widget: click an end to jump there, Auto (or a double-click) goes back to
 // the start value. Neutral, as Create's sliders: the red stays for actions.
+// a node: a small square on a curve, as Illustrator draws anchor points
+const node = (x, y) => <rect key={`${x}-${y}`} x={x - 1.6} y={y - 1.6} width="3.2" height="3.2" fill="currentColor" stroke="none" />;
+
 const ICON = {
-  jagged: <path d="M3 15l3-5 2 4 3-7 3 6 2-3 2 4 3-6" />,
-  smooth: <path d="M3 15c3-9 6-9 8-3s5 6 10-4" />,
-  auto: <><path d="M4 16c3-6 6-6 8-2s4 4 7-2" /><path d="M18 3v4M16 5h4" /></>,
+  // Smooth: an angular line, a wave
+  angular: <path d="M3 15l5-6 4 6 4-6 5 6" />,
+  wave: <path d="M3 13c3-7 6-7 9 0s6 7 9 0" />,
+  autoSmooth: <><path d="M3 15c2.5-6 5-6 7.5 0s4 4 5.5 1" /><path d="M19 4v5M16.5 6.5h5" /></>,
+  // Simplify: a curve with many points, with few
+  manyPoints: <><path d="M3 16c3-9 15-9 18 0" />{[[3, 16], [6, 11], [9, 8.6], [12, 8], [15, 8.6], [18, 11], [21, 16]].map(([x, y]) => node(x, y))}</>,
+  fewPoints: <><path d="M3 16c3-9 15-9 18 0" />{[[3, 16], [21, 16]].map(([x, y]) => node(x, y))}</>,
+  autoPoints: <><path d="M3 17c2-6 10-6 12 0" />{[[3, 17], [15, 17]].map(([x, y]) => node(x, y))}<path d="M19 4v5M16.5 6.5h5" /></>,
   arch: <path d="M3 16c4-9 14-9 18 0" />,
   bowl: <path d="M3 8c4 9 14 9 18 0" />,
   flat: <path d="M3 12h18" />,

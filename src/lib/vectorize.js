@@ -16,14 +16,20 @@ const CUT = { light: 140, regular: 175, bold: 210 };
 // line art per detail: how far edges are softened (px) and the smallest group
 // of ink kept, as a share of the picture (a speck of dust goes)
 const LINE_DETAIL = {
-  smooth: { soften: 3, speck: 8e-5 },
-  balanced: { soften: 2, speck: 3e-5 },
+  simple: { soften: 2, speck: 8e-5 },
+  balanced: { soften: 1, speck: 3e-5 },
   fine: { soften: 1, speck: 1e-5 },
 };
 
+// Smooth (0-100), as Illustrator's Smooth: how far along an outline a wobble
+// is evened out, none to 32px (a hand-drawn circle comes out round; a square
+// rounds its corners). Simplify only takes points away; Smooth changes shape.
+export const SMOOTH_DEFAULT = 20;
+const reachOf = (smooth) => Math.round((smooth / 100) * 32);
+
 // detail: how small a part is kept, and a blur before tracing
 const DETAIL = {
-  smooth: { pathomit: 16, blurradius: 2, blurdelta: 20 },
+  simple: { pathomit: 16, blurradius: 2, blurdelta: 20 },
   balanced: { pathomit: 8, blurradius: 0 },
   fine: { pathomit: 2, blurradius: 0 },
 };
@@ -61,13 +67,17 @@ function pixelsOf(bitmap, side) {
   return ctx.getImageData(0, 0, w, h);
 }
 
-export function vectorize(pixels, { colors = 8, detail = "balanced", weight = "regular", simplify = SIMPLIFY_DEFAULT } = {}) {
+export function vectorize(pixels, {
+  colors = 8, detail = "balanced", weight = "regular", simplify = SIMPLIFY_DEFAULT, smooth = SMOOTH_DEFAULT,
+} = {}) {
+  if (!DETAIL[detail]) detail = "balanced"; // a name kept from before
   const line = colors === "line";
   const imageData = line ? pixels.line : pixels.color;
   worker ??= new Worker(new URL("./vectorizeWorker.js", import.meta.url), { type: "module" });
   const id = ++next;
   const options = {
     ...DETAIL[detail],
+    smooth: reachOf(smooth),
     ltres: tolerance(simplify),
     qtres: tolerance(simplify),
     numberofcolors: line ? 2 : colors,

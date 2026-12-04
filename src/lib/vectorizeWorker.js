@@ -134,10 +134,50 @@ function inked(imageData, { cut, soften, speck }) {
   return out;
 }
 
+// Smooth, as Illustrator's Smooth: the traced outlines (before curves are
+// fitted) are evened out, so a hand's wobble and a pixel's step become one
+// clean bend. `reach`: how far along the outline (in points, about px) a
+// bump is evened against, so a wider reach takes out longer wobbles. Taubin's
+// way: a pass toward the neighbours, then one back a touch further, so a line
+// doesn't shrink or thin as plain averaging does
+function smoothed(paths, reach) {
+  if (!reach) return paths;
+  const step = (pts, d, f) => pts.map((p, i) => {
+    const a = pts[(i - d + pts.length) % pts.length];
+    const b = pts[(i + d) % pts.length];
+    return { x: p.x + f * ((a.x + b.x) / 2 - p.x), y: p.y + f * ((a.y + b.y) / 2 - p.y) };
+  });
+  return paths.map((path) => {
+    const n = path.points.length;
+    const d = Math.min(reach, Math.floor(n / 6)); // a small shape, gently
+    if (d < 1) return path;
+    let pts = path.points;
+    for (let r = 0; r < 4; r++) pts = step(step(pts, d, 0.5), d, -0.53);
+    const points = pts.map((p, i) => {
+      const q = pts[(i + 1) % n];
+      return { x: p.x, y: p.y, linesegment: ImageTracer.getdirection(p.x, p.y, q.x, q.y) };
+    });
+    return { ...path, points };
+  });
+}
+
+// imagetracer's own steps, with Smooth between finding the outlines and
+// fitting the curves
+function tracedata(imageData, options) {
+  const o = ImageTracer.checkoptions(options);
+  const ii = ImageTracer.colorquantization(imageData, o);
+  const layers = ii.palette.map((_, c) => ImageTracer.batchtracepaths(
+    smoothed(ImageTracer.internodes(ImageTracer.pathscan(ImageTracer.layeringstep(ii, c), o.pathomit), o), o.smooth || 0),
+    o.ltres,
+    o.qtres,
+  ));
+  return { layers, palette: ii.palette, width: ii.array[0].length - 2, height: ii.array.length - 2 };
+}
+
 function trace(imageData, options) {
-  if (!options.lineArt) return ImageTracer.imagedataToSVG(imageData, options);
+  if (!options.lineArt) return ImageTracer.getsvgstring(tracedata(imageData, options), options);
   const { lineArt, ...rest } = options;
-  const data = ImageTracer.imagedataToTracedata(inked(imageData, lineArt), {
+  const data = tracedata(inked(imageData, lineArt), {
     ...rest,
     rightangleenhance: false, // curves flow; no forced square corners
     pal: [INK, PAPER],

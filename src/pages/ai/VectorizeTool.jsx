@@ -11,12 +11,12 @@ import "./ImageTool.css";
 import { askLogin } from "../../lib/authGate";
 import { forgetResult, keepResult, restoreResult } from "../../lib/aiKeep";
 import ToolSlider from "./ToolSlider";
-import { SIMPLIFY_DEFAULT, pictureData, pointsOf, vectorize } from "../../lib/vectorize";
+import { SIMPLIFY_DEFAULT, SMOOTH_DEFAULT, pictureData, pointsOf, vectorize } from "../../lib/vectorize";
 
 const ACCEPT = "image/png,image/jpeg,image/webp";
 const COLORS = [[2, "2"], [4, "4"], [8, "8"], [16, "16"], ["line", "Line art"]];
 const WEIGHTS = [["light", "Light"], ["regular", "Regular"], ["bold", "Bold"]];
-const DETAILS = [["smooth", "Smooth"], ["balanced", "Balanced"], ["fine", "Fine"]];
+const DETAILS = [["simple", "Simple"], ["balanced", "Balanced"], ["fine", "Fine"]];
 
 function VectorizeTool({ user, onOpenInCreate }) {
   const [file, setFile] = useState(null);
@@ -26,6 +26,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
   const [detail, setDetail] = useState("balanced");
   const [weight, setWeight] = useState("regular");
   const [simplify, setSimplify] = useState(SIMPLIFY_DEFAULT);
+  const [smooth, setSmooth] = useState(SMOOTH_DEFAULT);
   const [svg, setSvg] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -44,6 +45,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
       setDetail(kept.detail);
       if (kept.weight) setWeight(kept.weight);
       if (kept.simplify != null) setSimplify(kept.simplify);
+      if (kept.smooth != null) setSmooth(kept.smooth);
     }
     try {
       setPixels(await pictureData(f));
@@ -63,7 +65,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
     let alive = true;
     const timer = setTimeout(() => {
       setBusy(true);
-      vectorize(pixels, { colors, detail, weight, simplify })
+      vectorize(pixels, { colors, detail, weight, simplify, smooth })
         .then((out) => alive && setSvg(out))
         .catch((e) => alive && setError(e.message))
         .finally(() => alive && setBusy(false));
@@ -72,7 +74,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
       alive = false;
       clearTimeout(timer);
     };
-  }, [pixels, colors, detail, weight, simplify]);
+  }, [pixels, colors, detail, weight, simplify, smooth]);
 
   const pick = (list) => {
     const f = [...list].find((x) => /^image\/(png|jpeg|webp)$/.test(x.type));
@@ -97,7 +99,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
   const download = async () => {
     const blob = new Blob([svg], { type: "image/svg+xml" });
     if (!user) {
-      await keepResult("vectorize", file, blob, { colors, detail, weight, simplify });
+      await keepResult("vectorize", file, blob, { colors, detail, weight, simplify, smooth });
       askLogin("result");
       return;
     }
@@ -148,24 +150,6 @@ function VectorizeTool({ user, onOpenInCreate }) {
                 </button>
               ))}
             </div>
-            <div className="pl-count" role="radiogroup" aria-label="Detail">
-              <span className="rc-label">Detail</span>
-              {DETAILS.map(([id, label]) => (
-                <button key={id} role="radio" aria-checked={detail === id} className={detail === id ? "active" : ""} onClick={() => setDetail(id)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <ToolSlider
-              label="Simplify"
-              min={0}
-              max={100}
-              value={simplify}
-              onChange={setSimplify}
-              start={{ icon: "jagged", title: "Every point: the most detail", value: 0 }}
-              end={{ icon: "smooth", title: "Fewest points: the smoothest curves", value: 100 }}
-              auto={{ icon: "auto", title: "Auto: a balance of detail and smooth curves", value: SIMPLIFY_DEFAULT }}
-            />
             {line && (
               <div className="pl-count" role="radiogroup" aria-label="Lines">
                 <span className="rc-label">Lines</span>
@@ -177,6 +161,34 @@ function VectorizeTool({ user, onOpenInCreate }) {
                 ))}
               </div>
             )}
+            <div className="pl-count" role="radiogroup" aria-label="Detail">
+              <span className="rc-label">Detail</span>
+              {DETAILS.map(([id, label]) => (
+                <button key={id} role="radio" aria-checked={detail === id} className={detail === id ? "active" : ""} onClick={() => setDetail(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <ToolSlider
+              label="Smooth"
+              min={0}
+              max={100}
+              value={smooth}
+              onChange={setSmooth}
+              start={{ icon: "angular", title: "Minimum smoothing: the lines as drawn", value: 0 }}
+              end={{ icon: "wave", title: "Maximum smoothing: wobbles become clean curves", value: 100 }}
+              auto={{ icon: "autoSmooth", title: "Auto: a light smoothing", value: SMOOTH_DEFAULT }}
+            />
+            <ToolSlider
+              label="Simplify"
+              min={0}
+              max={100}
+              value={simplify}
+              onChange={setSimplify}
+              start={{ icon: "manyPoints", title: "Every point: the shape exactly as traced", value: 0 }}
+              end={{ icon: "fewPoints", title: "Fewest points: a lighter file, easy to edit", value: 100 }}
+              auto={{ icon: "autoPoints", title: "Auto: a balance of points and precision", value: SIMPLIFY_DEFAULT }}
+            />
           </div>
 
           <div className="it-compare">
@@ -209,7 +221,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
       {error && <p className="it-error">{error}</p>}
 
       <p className="it-note">
-        Fewer colors and Smooth make clean, simple shapes (logos, icons); more colors and Fine keep detail
+        Fewer colors and Simple make clean, simple shapes (logos, icons); more colors and Fine keep detail
         (illustrations). Line art keeps just the black lines, on a transparent background: for sketches,
         signatures and hand-drawn logos; on lined paper, choose Light to leave the ruled lines out. Photos turn into a poster-like look. Runs on your device, free and unlimited.
       </p>
