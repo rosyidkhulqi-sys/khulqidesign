@@ -156,7 +156,7 @@ function PhotoMockupTool({ onOpen, initialFile = null }) {
         </div>
       ) : (
         <>
-          <div className="vz-options">
+          <div className="vz-row pm-options">
             <div className="pl-count" role="radiogroup" aria-label="Look">
               <span className="rc-label">Look</span>
               {LOOKS.map(([id, label]) => (

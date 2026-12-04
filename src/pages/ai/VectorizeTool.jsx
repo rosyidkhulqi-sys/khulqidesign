@@ -142,6 +142,8 @@ function VectorizeTool({ user, onOpenInCreate }) {
       ) : (
         <>
           <div className="vz-options">
+            {/* the choices on one row, the sliders on the next */}
+            <div className="vz-row">
             <div className="pl-count" role="radiogroup" aria-label="Colors">
               <span className="rc-label">Colors</span>
               {COLORS.map(([n, label]) => (
@@ -169,6 +171,8 @@ function VectorizeTool({ user, onOpenInCreate }) {
                 </button>
               ))}
             </div>
+            </div>
+            <div className="vz-row">
             <ToolSlider
               label="Smooth"
               min={0}
@@ -189,6 +193,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
               end={{ icon: "fewPoints", title: "Fewest points: a lighter file, easy to edit", value: 100 }}
               auto={{ icon: "autoPoints", title: "Auto: a balance of points and precision", value: SIMPLIFY_DEFAULT }}
             />
+            </div>
           </div>
 
           <div className="it-compare">
