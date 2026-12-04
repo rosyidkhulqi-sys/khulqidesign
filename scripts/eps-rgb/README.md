@@ -1,16 +1,23 @@
 # EPS to RGB
 
-Saves every CMYK EPS in a folder again in RGB with Illustrator, as EPS 10
-(the version microstocks ask for), into a `rgb/` folder beside them. The
-originals are never changed; EPS files already in RGB are skipped.
+Fixes vector pairs (EPS + JPG) made in a CMYK document. Safari can't read a
+CMYK JPG, so the admin upload fails on it; the EPS is saved in RGB too so
+the pair matches.
 
 ```sh
 scripts/eps-rgb/eps-to-rgb.sh "/Volumes/SSD 990 EVO+ 1 TB/vectors/M 1226"
 ```
 
-At the end it prints how many were converted, how many were already RGB
-and which failed (with the reason). Illustrator must be installed; it opens
-and closes each file on its own, with alerts turned off while it runs.
+What it does, with Illustrator, into a `rgb/` folder beside the files:
 
-Check a few results in Illustrator before replacing the originals: a CMYK
-to RGB switch can shift some colors slightly (rich blacks, bright greens).
+- every CMYK EPS is saved again in RGB, as EPS 10 (what microstocks ask for);
+- a CMYK JPG with the same name is exported again from the RGB artwork, at
+  the same width, and gets the original's title, description and keywords
+  (XMP and IPTC, copied with exiftool), so the upload reads them as before.
+
+The originals are never changed, and EPS and JPG already in RGB are left
+alone. At the end it prints what was converted and which files failed.
+Upload the files in `rgb/` (with any RGB pairs from the folder itself).
+
+Check a few results in Illustrator first: a CMYK to RGB switch can shift
+some colors slightly (rich blacks, bright greens).
