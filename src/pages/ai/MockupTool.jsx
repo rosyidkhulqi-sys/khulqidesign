@@ -9,9 +9,11 @@ import useMockups from "../create/mockup/useMockups";
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/svg+xml";
 
-function MockupTool({ onOpen }) {
+// onUsePhoto(file): the picture is a photo to make a mockup from (Photo to
+// mockup) rather than a design to put on one
+function MockupTool({ onOpen, onUsePhoto }) {
   const mockups = useMockups();
-  const [design, setDesign] = useState(null); // { url, name }
+  const [design, setDesign] = useState(null); // { url, name, file }
   const [error, setError] = useState(null);
   const [dragging, setDragging] = useState(false);
   const input = useRef(null);
@@ -25,7 +27,7 @@ function MockupTool({ onOpen }) {
     }
     setError(null);
     const reader = new FileReader();
-    reader.onload = () => setDesign({ url: reader.result, name: f.name });
+    reader.onload = () => setDesign({ url: reader.result, name: f.name, file: f });
     reader.onerror = () => setError("This picture couldn't be read. Try another file.");
     reader.readAsDataURL(f);
   };
@@ -40,7 +42,7 @@ function MockupTool({ onOpen }) {
   const open = (m) => onOpen?.({ mockup: { code: m.code, title: m.title, premium: m.license !== "free", fill: design?.url ?? null } });
 
   return (
-    <div className="it">
+    <div className="it is-wide">
       <div
         className={`it-drop mk-drop ${dragging ? "is-over" : ""} ${design ? "has-design" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -54,7 +56,11 @@ function MockupTool({ onOpen }) {
               <strong>{design.name}</strong>
               <span>Now pick a mockup below: it opens with your design on it, ready to adjust and download.</span>
             </div>
-            <button onClick={() => input.current?.click()}>Choose another</button>
+            {/* a product photo dropped here is often meant as the mockup itself */}
+            <div className="mk-design-actions">
+              <button onClick={() => input.current?.click()}>Choose another</button>
+              {onUsePhoto && <button onClick={() => onUsePhoto(design.file)}>Use it as the mockup instead</button>}
+            </div>
           </>
         ) : (
           <>
@@ -75,6 +81,14 @@ function MockupTool({ onOpen }) {
         <p className="it-wait">No mockups ready for this yet.</p>
       ) : (
         <div className="mk-grid">
+          {/* the person's own photo as the mockup (Photo to mockup) */}
+          {onUsePhoto && (
+            <button className="mk-card mk-own" onClick={() => onUsePhoto(null)} title="Make a mockup from your own photo">
+              <span className="mk-own-plus" aria-hidden="true">+</span>
+              <span>Your own photo</span>
+              <small>Turn a photo of a shirt, box or wall into a mockup</small>
+            </button>
+          )}
           {mockups.map((m) => (
             <button key={m.code} className="mk-card" onClick={() => open(m)} title={`Open ${m.title} with your design`}>
               <img src={m.image} alt="" loading="lazy" />

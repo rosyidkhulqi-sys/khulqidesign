@@ -1,6 +1,8 @@
 /* In-browser image tools on the AI page */
 
 .it { max-width: 1080px; }
+/* the mockup tools use the page's whole width (a grid of mockups, a big photo) */
+.it.is-wide { max-width: none; }
 .it button { font: inherit; cursor: pointer; }
 .it button:disabled { opacity: 0.45; cursor: default; }
 
@@ -260,3 +262,9 @@
 .pm-grid { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
 .pm-handle { fill: #fff; stroke: var(--red); stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }
 .pm-handle.is-on { cursor: grabbing; fill: var(--red); }
+
+.mk-design-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mk-own { align-content: center; justify-items: center; min-height: 100%; padding: 24px 16px; border-style: dashed; text-align: center; }
+.mk-own span { padding: 0; white-space: normal; }
+.mk-own-plus { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); font-size: 26px; line-height: 1; }
+.mk-own small { color: var(--muted); font-size: 12px; line-height: 1.4; }

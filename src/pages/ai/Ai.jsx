@@ -174,6 +174,8 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
   // the tool open in full, or null for the overview
   // a result kept while the visitor logged in reopens its tool
   const [tool, setTool] = useState(animateIcon ? "animate" : keptTool() ?? (keptAnimate() ? "animate" : null));
+  // a photo handed from Mockup from image to Photo to mockup
+  const [photoFile, setPhotoFile] = useState(null);
 
   if (imageTools[tool]) {
     const t = imageTools[tool];
@@ -235,7 +237,7 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             Photo to mockup <span className="library-count">Your photo, four corners, any design</span>
           </h1>
         </div>
-        <PhotoMockupTool onOpen={openInCreate} />
+        <PhotoMockupTool onOpen={openInCreate} initialFile={photoFile} />
       </section>
     );
   }
@@ -249,7 +251,7 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
             Mockup from image <span className="library-count">Your design on our mockups</span>
           </h1>
         </div>
-        <MockupTool onOpen={openInCreate} />
+        <MockupTool onOpen={openInCreate} onUsePhoto={(file) => { setPhotoFile(file); setTool("photo-mockup"); window.scrollTo(0, 0); }} />
       </section>
     );
   }

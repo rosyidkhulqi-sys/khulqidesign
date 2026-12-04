@@ -17,7 +17,8 @@ const along = (H, u, v) => {
   return [(H[0] * u + H[1] * v + H[2]) / w, (H[3] * u + H[4] * v + H[5]) / w];
 };
 
-function PhotoMockupTool({ onOpen }) {
+// initialFile: a photo handed over from Mockup from image
+function PhotoMockupTool({ onOpen, initialFile = null }) {
   const [photo, setPhoto] = useState(null); // { url, img, name }
   const [quad, setQuad] = useState(null);
   const [look, setLook] = useState("flat");
@@ -63,6 +64,13 @@ function PhotoMockupTool({ onOpen }) {
     setQuad((q) => q.map((c, i) => (i === drag ? p : c)));
   };
 
+  // a photo handed over opens straight away
+  useEffect(() => {
+    if (!initialFile) return;
+    const timer = setTimeout(() => pick([initialFile]), 0);
+    return () => clearTimeout(timer);
+  }, [initialFile]);
+
   const open = () => {
     const title = photo.name.replace(/\.[^.]+$/, "");
     onOpen?.({ mockup: openPhotoMockup(photo.img, quad, { look, title }) });
@@ -77,7 +85,7 @@ function PhotoMockupTool({ onOpen }) {
     : [];
 
   return (
-    <div className="it">
+    <div className="it is-wide">
       {!photo ? (
         <div
           className={`it-drop ${dragging ? "is-over" : ""}`}
