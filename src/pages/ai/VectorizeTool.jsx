@@ -3,7 +3,9 @@
 // how many colors and how much detail; the result shows beside the picture,
 // opens in Create as editable shapes, or downloads as SVG (an account needed,
 // as with the other tools; the picture and result are kept while the visitor
-// logs in). Runs on this device: free, nothing uploaded.
+// logs in). Line art keeps only black lines on a transparent background, for
+// sketches, signatures and hand-drawn logos. Runs on this device: free,
+// nothing uploaded.
 import { useEffect, useRef, useState } from "react";
 import "./ImageTool.css";
 import { askLogin } from "../../lib/authGate";
@@ -11,7 +13,8 @@ import { forgetResult, keepResult, restoreResult } from "../../lib/aiKeep";
 import { pictureData, vectorize } from "../../lib/vectorize";
 
 const ACCEPT = "image/png,image/jpeg,image/webp";
-const COLORS = [2, 4, 8, 16];
+const COLORS = [[2, "2"], [4, "4"], [8, "8"], [16, "16"], ["line", "Line art"]];
+const WEIGHTS = [["light", "Light"], ["regular", "Regular"], ["bold", "Bold"]];
 const DETAILS = [["smooth", "Smooth"], ["balanced", "Balanced"], ["fine", "Fine"]];
 
 function VectorizeTool({ user, onOpenInCreate }) {
@@ -20,6 +23,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
   const [pixels, setPixels] = useState(null);
   const [colors, setColors] = useState(8);
   const [detail, setDetail] = useState("balanced");
+  const [weight, setWeight] = useState("regular");
   const [svg, setSvg] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -36,6 +40,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
     if (kept) {
       setColors(kept.colors);
       setDetail(kept.detail);
+      if (kept.weight) setWeight(kept.weight);
     }
     try {
       setPixels(await pictureData(f));
@@ -55,7 +60,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
     let alive = true;
     const timer = setTimeout(() => {
       setBusy(true);
-      vectorize(pixels, { colors, detail })
+      vectorize(pixels, { colors, detail, weight })
         .then((out) => alive && setSvg(out))
         .catch((e) => alive && setError(e.message))
         .finally(() => alive && setBusy(false));
@@ -64,7 +69,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
       alive = false;
       clearTimeout(timer);
     };
-  }, [pixels, colors, detail]);
+  }, [pixels, colors, detail, weight]);
 
   const pick = (list) => {
     const f = [...list].find((x) => /^image\/(png|jpeg|webp)$/.test(x.type));
@@ -89,7 +94,7 @@ function VectorizeTool({ user, onOpenInCreate }) {
   const download = async () => {
     const blob = new Blob([svg], { type: "image/svg+xml" });
     if (!user) {
-      await keepResult("vectorize", file, blob, { colors, detail });
+      await keepResult("vectorize", file, blob, { colors, detail, weight });
       askLogin("result");
       return;
     }
@@ -105,13 +110,14 @@ function VectorizeTool({ user, onOpenInCreate }) {
   // a new design in Create the picture's shape, the vector filling it
   const editInCreate = () => {
     const w = 1080;
-    const h = Math.round((w * pixels.height) / pixels.width);
+    const h = Math.round((w * pixels.color.height) / pixels.color.width);
     onOpenInCreate?.({
       title: `${base()} vector`,
       scene: { w, h, bg: "#ffffff", elements: [{ type: "svg", svg, x: 0, y: 0, w, h }] },
     });
   };
 
+  const line = colors === "line";
   const svgUrl = svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null;
   const kb = svg ? Math.max(1, Math.round(svg.length / 1024)) : 0;
 
@@ -133,9 +139,9 @@ function VectorizeTool({ user, onOpenInCreate }) {
           <div className="vz-options">
             <div className="pl-count" role="radiogroup" aria-label="Colors">
               <span className="rc-label">Colors</span>
-              {COLORS.map((n) => (
+              {COLORS.map(([n, label]) => (
                 <button key={n} role="radio" aria-checked={colors === n} className={colors === n ? "active" : ""} onClick={() => setColors(n)}>
-                  {n}
+                  {label}
                 </button>
               ))}
             </div>
@@ -147,6 +153,17 @@ function VectorizeTool({ user, onOpenInCreate }) {
                 </button>
               ))}
             </div>
+            {line && (
+              <div className="pl-count" role="radiogroup" aria-label="Lines">
+                <span className="rc-label">Lines</span>
+                {WEIGHTS.map(([id, label]) => (
+                  <button key={id} role="radio" aria-checked={weight === id} className={weight === id ? "active" : ""} onClick={() => setWeight(id)}
+                          title={id === "bold" ? "Faint pencil lines count too" : id === "light" ? "Only the darker lines" : undefined}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="it-compare">
@@ -156,7 +173,8 @@ function VectorizeTool({ user, onOpenInCreate }) {
             </figure>
             <figure>
               <figcaption>Vector{svg && !busy ? ` · ${kb} KB SVG` : ""}</figcaption>
-              <div className="it-frame">
+              {/* line art is see-through: the checkerboard shows it */}
+              <div className={`it-frame ${line ? "is-checker" : ""}`}>
                 {svgUrl && <img src={svgUrl} alt="Vector result" style={busy ? { opacity: 0.4 } : undefined} />}
                 {busy && <span className="it-wait">Tracing…</span>}
               </div>
@@ -179,7 +197,8 @@ function VectorizeTool({ user, onOpenInCreate }) {
 
       <p className="it-note">
         Fewer colors and Smooth make clean, simple shapes (logos, icons); more colors and Fine keep detail
-        (illustrations). Photos turn into a poster-like look. Runs on your device, free and unlimited.
+        (illustrations). Line art keeps just the black lines, on a transparent background: for sketches,
+        signatures and hand-drawn logos. Photos turn into a poster-like look. Runs on your device, free and unlimited.
       </p>
     </div>
   );
