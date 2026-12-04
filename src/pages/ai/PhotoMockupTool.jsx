@@ -11,7 +11,7 @@ import { homography } from "../../lib/mockupRender";
 import { meshOutline, openPhotoMockup } from "../create/mockup/photoMockup";
 
 const ACCEPT = "image/png,image/jpeg,image/webp";
-const LOOKS = [["flat", "Flat"], ["fabric", "Fabric & paper"]];
+const LOOKS = [["fabric", "Fabric & paper"], ["flat", "Flat"]];
 const MODES = [["corners", "Corners"], ["warp", "Warp"]];
 const CORNERS = [0, 3, 15, 12]; // the mesh's corners, in the quad's order
 const NO_OFFSETS = Array.from({ length: 16 }, () => [0, 0]);
@@ -47,7 +47,7 @@ const onMesh = (m, u, v) => {
 function PhotoMockupTool({ onOpen, initialFile = null }) {
   const [photo, setPhoto] = useState(null); // { url, img, name }
   const [quad, setQuad] = useState(null);
-  const [look, setLook] = useState("flat");
+  const [look, setLook] = useState("fabric");
   const [drag, setDrag] = useState(null);
   const [mode, setMode] = useState("corners");
   const [offsets, setOffsets] = useState(NO_OFFSETS); // each warp point's shift
