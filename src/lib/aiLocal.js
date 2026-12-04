@@ -420,6 +420,10 @@ async function finishCutout(full, w, h, cropToSubject, { minX, minY, maxX, maxY 
 }
 
 const SIZE = 320;
+// the model's soft edge band (its 0-1 subject share), refined by color on a
+// plain background
+const EDGE_LOW = 0.08;
+const EDGE_HIGH = 0.92;
 const MEAN = [0.485, 0.456, 0.406];
 const STD = [0.229, 0.224, 0.225];
 
@@ -437,8 +441,8 @@ export async function removeBackground(file, onStep, options) {
   // Photoshop's Remove Background does: it knows the subject's shape, so the
   // gap between legs goes and skin near the background's color stays (by
   // color alone the two can't be told apart)
-  const flat = clearEnclosed ? null : flatBackgroundOf(bitmap);
-  if (flat) {
+  const flat = flatBackgroundOf(bitmap);
+  if (flat && !clearEnclosed) {
     onStep?.("Finding the subject", 0);
     return keyOutBackground(bitmap, flat, onStep, cropToSubject, false);
   }
@@ -514,7 +518,30 @@ export async function removeBackground(file, onStep, options) {
 
     for (let i = 0; i < source.data.length; i += 4) {
       const inputAlpha = source.data[i + 3] / 255;
-      const maskAlpha = matte.data[i + 3] / 255;
+      let maskAlpha = matte.data[i + 3] / 255;
+      // Refine edge on a plain background: the model's map is 320 px, so
+      // blown up its edge is a soft band several pixels wide. Inside that
+      // band the background's known color decides instead, as the color cut
+      // does: unlike the background is solid, like it is clear, so hair and
+      // outlines come out crisp. Clearly subject or background stays as the
+      // model says.
+      if (flat && maskAlpha > EDGE_LOW && maskAlpha < EDGE_HIGH) {
+        const dist = Math.hypot(source.data[i] - flat[0], source.data[i + 1] - flat[1], source.data[i + 2] - flat[2]);
+        const a = Math.max(0, Math.min(1, (dist - KEY_NEAR) / (KEY_FAR - KEY_NEAR)));
+        if (a > 0 && a < 1) {
+          for (let c = 0; c < 3; c++) source.data[i + c] = clampByte((source.data[i + c] - (1 - a) * flat[c]) / Math.max(a, 0.08));
+        }
+        source.data[i + 3] = Math.round(a * inputAlpha * 255);
+        if (cropToSubject && source.data[i + 3] > VISIBLE) {
+          const pixel = i >> 2;
+          minX = Math.min(minX, pixel % w);
+          minY = Math.min(minY, y + ((pixel / w) | 0));
+          maxX = Math.max(maxX, pixel % w);
+          maxY = Math.max(maxY, y + ((pixel / w) | 0));
+        }
+        continue;
+      }
+      if (flat) maskAlpha = maskAlpha >= EDGE_HIGH ? 1 : 0;
       const outputAlpha = maskAlpha * inputAlpha;
 
       // A soft edge pixel is a mix of the foreground and old background.
