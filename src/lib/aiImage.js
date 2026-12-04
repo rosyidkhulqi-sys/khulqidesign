@@ -2,12 +2,14 @@
 // AI pictures, which will go to the image model as style references, and the
 // artboard sizes. For the image models to come (Gemini, OpenAI).
 
-// code: the library picture that shows the style (and will be its reference);
+// code: the library picture that shows the style (and will be its reference;
+// all are JPG or PNG, as the image models make: a vector look, not an SVG);
 // hint: words the style adds to the prompt
 export const IMAGE_STYLES = [
   { id: "auto", label: "Auto", hint: "" },
   { id: "photo", label: "Photo", code: "KD-PH-1631213", hint: "photorealistic photograph, natural light" },
-  { id: "people", label: "People", code: "KD-PH-1115816", hint: "realistic photo of people, natural skin and light, candid" },
+  { id: "people", label: "People", code: "KD-PH-5598524", hint: "realistic photo of people, natural skin and light, candid" },
+  { id: "cartoon", label: "Cartoon", code: "KD-PH-1090815", hint: "cute cartoon illustration in vector style, bold outlines, flat colors" },
   { id: "flat", label: "Flat", code: "KD-PH-1683437", hint: "flat vector illustration, clean shapes" },
   { id: "retro", label: "Retro", code: "KD-PH-7145921", hint: "vintage retro print, grain, muted colors" },
   { id: "3d", label: "3D", code: "KD-PH-3537319", hint: "3D render, soft studio light" },
