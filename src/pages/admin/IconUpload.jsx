@@ -74,6 +74,9 @@ function IconUpload({ onPublished }) {
         setDraft(saved.draft ?? emptySet);
         setBatch(saved.batch ?? "");
         const back = saved.items.map((it) => {
+          // kept as bytes (older drafts kept the file itself, which Safari
+          // can fail to read back)
+          if (it.bytes) it = { ...it, file: new File([it.bytes], it.key, { type: "image/svg+xml" }) };
           const preview = URL.createObjectURL(it.file);
           urls.current.push(preview);
           return { ...it, preview, status: "reading", message: "", progress: 0 };
@@ -84,7 +87,7 @@ function IconUpload({ onPublished }) {
             const svg = await readSvg(it.file);
             if (alive) patch(it.key, { svg, status: "ready" });
           } catch {
-            if (alive) patch(it.key, { status: "error", message: "Not a valid SVG" });
+            if (alive) patch(it.key, { status: "error", message: "Couldn't be read back after the refresh: drop this file again" });
           }
         }
       }
@@ -98,7 +101,7 @@ function IconUpload({ onPublished }) {
     const waiting = items.filter((it) => it.status !== "done" && it.file);
     const timer = setTimeout(() => {
       if (!waiting.length) clearDraft(DRAFT_KEY);
-      else saveDraft(DRAFT_KEY, { setId, draft, batch, items: waiting.map(({ key, file, name, keywords, license }) => ({ key, file, name, keywords, license })) });
+      else saveDraft(DRAFT_KEY, { setId, draft, batch, items: waiting.map(({ key, bytes, file, name, keywords, license }) => ({ key, ...(bytes ? { bytes } : { file }), name, keywords, license })) });
     }, 400);
     return () => clearTimeout(timer);
   }, [restored, items, draft, setId, batch]);
@@ -111,15 +114,29 @@ function IconUpload({ onPublished }) {
 
   const addFiles = async (fileList) => {
     setFinished(null);
-    const svgs = [...fileList].filter((f) => /\.svg$/i.test(f.name) && !items.some((it) => it.key === f.name));
-    const fresh = svgs.map((file) => {
+    // a file that failed can be dropped again: its row is replaced
+    const svgs = [...fileList].filter((f) => /\.svg$/i.test(f.name) && !items.some((it) => it.key === f.name && it.status !== "error"));
+    // each copied into memory: a copy can't go stale, and it's what the draft
+    // keeps (Safari can fail to read back a file kept as a file)
+    const fresh = [];
+    for (const original of svgs) {
+      let bytes;
+      try {
+        bytes = await original.arrayBuffer();
+      } catch {
+        fresh.push({ key: original.name, file: null, preview: "", name: nameFromFile(original.name), keywords: "", license, status: "error", message: "Couldn't be read from the disk: drop it again (Chrome is steadier for many files)", progress: 0 });
+        continue;
+      }
+      const file = new File([bytes], original.name, { type: "image/svg+xml" });
       const preview = URL.createObjectURL(file);
       urls.current.push(preview);
-      return { key: file.name, file, preview, name: nameFromFile(file.name), keywords: "", license, status: "reading", message: "Reading SVG", progress: 0 };
-    });
-    setItems((list) => [...list, ...fresh]);
+      fresh.push({ key: file.name, file, bytes, preview, name: nameFromFile(file.name), keywords: "", license, status: "reading", message: "Reading SVG", progress: 0 });
+    }
+    const again = new Set(fresh.map((it) => it.key));
+    setItems((list) => [...list.filter((it) => !again.has(it.key)), ...fresh]);
 
     for (const item of fresh) {
+      if (!item.file) continue;
       try {
         const svg = await readSvg(item.file);
         // a title and keywords written into the SVG (KD Create) come first;
@@ -449,7 +466,7 @@ function IconUpload({ onPublished }) {
               return (
                 <div className={`ad-icon is-${it.status}`} key={it.key}>
                   <div className="ad-icon-preview">
-                    <img src={it.preview} alt="" />
+                    {it.preview && <img src={it.preview} alt="" />}
                     {/* out of this upload before publishing, in the corner where it's seen */}
                     {!locked && (
                       <button className="ad-icon-remove" aria-label={`Remove ${it.name || "icon"}`} title="Remove"
