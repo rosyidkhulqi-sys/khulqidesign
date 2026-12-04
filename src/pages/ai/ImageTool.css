@@ -179,3 +179,41 @@
 .it-options button:focus { outline: none; }
 .ed-modes button:focus-visible,
 .it-options button:focus-visible { outline: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+
+/* Palette from image: the picture, and its colors beside it */
+.pl-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.pl-side { display: flex; flex-direction: column; gap: 12px; }
+.pl-count { display: flex; align-items: center; gap: 6px; }
+.pl-count .rc-label { margin-right: 6px; }
+.pl-count button {
+  height: 30px;
+  min-width: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: transparent;
+  color: #c9ced6;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pl-count button.active { border-color: var(--white); background: var(--white); color: #0b0b0c; }
+.pl-swatches { display: flex; flex: 1; min-height: 260px; overflow: hidden; border-radius: 14px; }
+.pl-swatch {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 16px;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: flex 0.2s;
+}
+.pl-swatch:hover { flex: 1.35; }
+@media (max-width: 760px) {
+  .pl-layout { grid-template-columns: 1fr; }
+}

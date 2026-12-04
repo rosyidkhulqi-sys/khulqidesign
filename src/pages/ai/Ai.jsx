@@ -20,9 +20,10 @@ import SvgAiEdit from "./SvgAiEdit";
 import { keptAnimate, keptTool } from "../../lib/aiKeep";
 import { MODELS, UPSCALE_MAX_SIDE, removeBackground, upscale } from "../../lib/aiLocal";
 import LogoMaker from "./LogoMaker";
+import PaletteTool from "./PaletteTool";
 
 // tools that already work in the browser, without the AI backend
-const ready = new Set(["animate", "cutout", "upscale", "edit"]);
+const ready = new Set(["animate", "cutout", "upscale", "edit", "palette"]);
 // tools reached from the prompt box's tabs, so they get no card below
 const promptKinds = new Set(["logo", "image", "video", "template"]);
 
@@ -85,6 +86,7 @@ const glyphs = {
   edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>,
   cutout: <><circle cx="12" cy="9" r="4" /><path d="M5 21c1-4 4-6 7-6s6 2 7 6" /><path d="M3 3l3 3M21 3l-3 3" /></>,
   upscale: <><path d="M4 14v6h6M20 10V4h-6" /><path d="M4 20l7-7M20 4l-7 7" /></>,
+  palette: <><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8l-.4-.9c-.5-1 .2-2.3 1.4-2.3H17a4 4 0 0 0 4-4c0-5-4-9-9-9z" /><circle cx="7.5" cy="11" r="1.2" /><circle cx="10.5" cy="7" r="1.2" /><circle cx="15" cy="7.5" r="1.2" /></>,
 };
 
 const tools = [
@@ -96,6 +98,7 @@ const tools = [
   ["edit", "Edit an image", "Recolor a picture: click a color, choose a new one. Free, on your device. Swapping parts and extending come next.", ["Vectors", "Your pictures"]],
   ["cutout", "Remove background", "Cut the subject out of a photo or illustration. Free, on your device.", ["Your pictures"]],
   ["upscale", "Upscale", "Enlarge a picture 2× or 4× without losing sharpness. Free, on your device.", ["Your pictures"]],
+  ["palette", "Palette from image", "The main colors of any picture, ready to copy as HEX or save as a palette card. Free, on your device.", ["Your pictures"]],
 ];
 
 function Glyph({ name }) {
@@ -196,6 +199,20 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
           </div>
         )}
         {isAdmin && editMode === "ai" ? <SvgAiEdit /> : <RecolorTool user={user} />}
+      </section>
+    );
+  }
+
+  if (tool === "palette") {
+    return (
+      <section className="vectors-page ai-page">
+        <div className="library-head">
+          <Breadcrumb setPage={setPage} parent={{ label: "AI", onClick: () => setTool(null) }} current="Palette from image" />
+          <h1>
+            Palette from image <span className="library-count">Colors you can copy, on your device</span>
+          </h1>
+        </div>
+        <PaletteTool user={user} />
       </section>
     );
   }
