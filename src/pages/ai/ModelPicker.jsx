@@ -5,7 +5,7 @@
 // can't be picked. Models live in lib/aiModel.js.
 import { useEffect, useRef, useState } from "react";
 import "./ModelPicker.css";
-import { AUTO, PROVIDERS, modelById } from "../../lib/aiModel";
+import { PROVIDERS, autoFor, modelById } from "../../lib/aiModel";
 
 // a simple mark per provider: a letter in a tile (no brand logos)
 const MARKS = { auto: "✦", local: "K", claude: "C", gemini: "G", openai: "O" };
@@ -21,7 +21,8 @@ function ModelPicker({ value, onChange, task = "design", up = false }) {
   const [query, setQuery] = useState("");
   const [focus, setFocus] = useState(value);
   const box = useRef(null);
-  const chosen = modelById(value);
+  const AUTO = autoFor(task);
+  const chosen = modelById(value, task);
 
   useEffect(() => {
     if (!open) return;
@@ -39,7 +40,7 @@ function ModelPicker({ value, onChange, task = "design", up = false }) {
   const fits = (m) => !q || `${m.name} ${m.desc}`.toLowerCase().includes(q);
   const groups = PROVIDERS.map((p) => ({ ...p, models: p.models.filter((m) => fits(m) || p.name.toLowerCase().includes(q)) }))
     .filter((p) => p.models.length);
-  const shown = modelById(focus);
+  const shown = modelById(focus, task);
   const providerOf = (id) => (id === "auto" ? "auto" : PROVIDERS.find((p) => p.models.some((m) => m.id === id))?.id);
 
   const pick = (id) => {
@@ -65,7 +66,7 @@ function ModelPicker({ value, onChange, task = "design", up = false }) {
         <Mark id={provider} />
         <span className="mp-name">{m.name}</span>
         <span className="mp-side">
-          {soon ? "Coming soon" : !can ? (m.does.includes("tools") ? "Picture tools" : task === "tools" ? "Not for pictures" : "Can't make images") : m.cost}
+          {soon ? "Coming soon" : m.id === "auto" ? `${m.uses} · ${m.cost}` : !can ? (m.does.includes("tools") ? "Picture tools" : task === "tools" ? "Not for pictures" : "Can't make images") : m.cost}
         </span>
         {value === m.id && <span className="mp-check" aria-hidden="true">✓</span>}
       </button>
@@ -76,14 +77,15 @@ function ModelPicker({ value, onChange, task = "design", up = false }) {
     <div className="mp" ref={box}>
       <button type="button" className="mp-button" aria-haspopup="listbox" aria-expanded={open} onClick={() => { setOpen((o) => !o); setFocus(value); }}>
         <Mark id={providerOf(value)} />
-        <span>{chosen.name}</span>
+        {/* Auto says what it runs */}
+        <span>{chosen.id === "auto" ? `Auto · ${chosen.uses}` : chosen.name}</span>
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
       </button>
       {open && (
         <div className={`mp-panel ${up ? "is-up" : ""}`}>
           <div className="mp-list">
             <input className="mp-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search models" aria-label="Search models" autoFocus />
-            <div role="listbox" aria-label="AI model">
+            <div className="mp-scroll" role="listbox" aria-label="AI model">
               {fits(AUTO) && (
                 <>
                   <p className="mp-group">Featured</p>

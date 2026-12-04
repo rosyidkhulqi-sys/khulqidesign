@@ -46,8 +46,22 @@
   overflow: hidden;
 }
 .mp-panel.is-up { top: auto; bottom: calc(100% + 8px); }
-.mp-list { padding: 10px; max-height: min(460px, 70vh); overflow-y: auto; }
-.mp-search {
+/* the search stays put; the models scroll under it, with a dark scrollbar */
+.mp-list { display: flex; flex-direction: column; min-height: 0; max-height: min(460px, 70vh); padding: 10px; }
+.mp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3d42 transparent;
+}
+.mp-scroll::-webkit-scrollbar { width: 8px; }
+.mp-scroll::-webkit-scrollbar-thumb { border-radius: 8px; background: #3a3d42; }
+.mp-scroll::-webkit-scrollbar-track { background: transparent; }
+.mp .mp-search {
+  flex: none;
+  box-sizing: border-box;
   width: 100%;
   height: 38px;
   margin-bottom: 4px;
@@ -60,7 +74,7 @@
   font-size: 13px;
   outline: none;
 }
-.mp-search:focus { border-color: #8a8d91; }
+.mp .mp-search:focus { border-color: #8a8d91; }
 .mp-group { margin: 12px 6px 4px; color: #6f747b; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .mp .mp-row {
   display: flex;

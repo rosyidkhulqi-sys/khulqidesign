@@ -47,13 +47,30 @@ export const PROVIDERS = [
   },
 ];
 
-export const AUTO = {
-  id: "auto",
-  name: "Auto",
-  desc: "Picks the best model for each tool: Haiku for quick text, Sonnet for designs, Local AI for pictures.",
-  cost: "From free",
-  speed: "Best for each tool",
+// Auto, said plainly per task: which model it runs and what that costs, so
+// nobody is told "from free" where a paid model does the work.
+// uses: the short name shown on the button and the row
+const AUTOS = {
+  design: {
+    uses: "Sonnet",
+    desc: "Runs Claude Sonnet for designs and Claude Haiku for quick text (headlines, captions). Every result shows the model that ran and its cost.",
+    cost: "$–$$",
+    speed: "~30 s a template",
+  },
+  tools: {
+    uses: "Local AI",
+    desc: "Runs Local AI: free, on your device, nothing uploaded.",
+    cost: "Free",
+    speed: "Seconds",
+  },
+  image: {
+    uses: "none yet",
+    desc: "No image model runs yet: Gemini and OpenAI are coming. Claude can't make images.",
+    cost: "—",
+    speed: "—",
+  },
 };
+export const autoFor = (task) => ({ id: "auto", name: "Auto", ...(AUTOS[task] ?? AUTOS.design) });
 
 // the models a request can name
 const CHOOSABLE = ["auto", "haiku", "sonnet", "opus"];
@@ -75,7 +92,8 @@ export function setAiModel(m) {
   }
 }
 
-export const modelById = (id) => (id === "auto" ? AUTO : PROVIDERS.flatMap((p) => p.models).find((m) => m.id === id) ?? AUTO);
+export const modelById = (id, task) =>
+  (id === "auto" ? null : PROVIDERS.flatMap((p) => p.models).find((m) => m.id === id)) ?? autoFor(task);
 
 // a request body with the pick, when there is one
 export const withModel = (body) => {
