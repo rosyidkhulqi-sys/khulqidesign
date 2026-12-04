@@ -1740,6 +1740,8 @@ function Create({ draft, clearDraft, user = null, setPage = () => {}, onLogout =
       mockup: { code: mockup.code, title: mockup.title, premium: Boolean(mockup.premium), custom: Boolean(mockup.custom) },
       designs: target ? mockup.designs ?? [] : mockupDrafts.current.get(mockup.code) ?? [],
       look: target ? mockup.look ?? null : null,
+      // a picture to put on every design area (AI → Mockup from image)
+      fill: target ? null : mockup.fill ?? null,
       pages: currentPages(),
       target,
     });

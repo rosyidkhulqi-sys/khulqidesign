@@ -217,3 +217,32 @@
 @media (max-width: 760px) {
   .pl-layout { grid-template-columns: 1fr; }
 }
+
+/* Mockup from image: the design on top, our mockups below */
+.mk-drop.has-design { flex-direction: row; justify-content: flex-start; gap: 18px; min-height: 0; padding: 16px 18px; text-align: left; }
+.mk-design { width: 88px; height: 88px; object-fit: contain; border-radius: 10px; background: #f4f4f5; }
+.mk-design-text { display: grid; flex: 1; gap: 4px; }
+.mk-design-text strong { font-size: 15px; }
+.mk-drop.has-design button { margin: 0; }
+.mk-label { display: block; margin: 22px 0 10px; }
+.mk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.mk-card {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 0 0 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: var(--surface);
+  color: #d6d9de;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.mk-card:hover { border-color: rgba(255, 255, 255, 0.35); }
+.mk-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #1c1e21; }
+.mk-card span { padding: 0 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mk-card em { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 11px; font-style: normal; font-weight: 700; }
