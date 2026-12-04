@@ -7,6 +7,7 @@ import BatchField from "./BatchField";
 import { openBatch } from "./batches";
 import UploadProgress from "./UploadProgress";
 import useUploadRun from "./useUploadRun";
+import useKeptQueue from "./useKeptQueue";
 
 // logos published at the same time (each carries a few files)
 const LOGOS_AT_ONCE = 3;
@@ -28,6 +29,14 @@ function LogoUpload({ onPublished }) {
   const urls = useRef([]);
 
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+  // the queue comes back after a refresh
+  useKeptQueue("logo", items, setItems, {
+    revive: (it) => {
+      const thumb = it.jpg ? URL.createObjectURL(it.jpg) : null;
+      if (thumb) urls.current.push(thumb);
+      return { ...it, thumb };
+    },
+  });
 
   const update = (base, patch) => setItems((list) => list.map((it) => (it.base === base ? { ...it, ...patch } : it)));
 

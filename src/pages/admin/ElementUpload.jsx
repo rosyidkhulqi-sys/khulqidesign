@@ -1,11 +1,12 @@
 // The Elements tab on /admin: parts for the Create editor. Drop SVG, PNG or
 // JPG files; each one is an element or a background (JPGs start as backgrounds).
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import DoneNote from "./DoneNote";
 import BatchField from "./BatchField";
 import { openBatch } from "./batches";
 import UploadProgress from "./UploadProgress";
 import useUploadRun from "./useUploadRun";
+import useKeptQueue from "./useKeptQueue";
 
 // elements published at the same time (SVGs are small), as icons go up
 const ELEMENTS_AT_ONCE = 6;
@@ -75,6 +76,19 @@ function ElementUpload({ onPublished }) {
   const input = useRef(null);
 
   const update = (base, patch) => setItems((list) => list.map((it) => (it.base === base ? { ...it, ...patch } : it)));
+
+  // the queue comes back after a refresh (a file still being read then is
+  // asked for again)
+  const thumbs = useRef([]);
+  useEffect(() => () => thumbs.current.forEach((u) => URL.revokeObjectURL(u)), []);
+  useKeptQueue("element", items, setItems, {
+    revive: (it) => {
+      if (!it.format) return { ...it, status: "failed", message: "Wasn't read before the refresh: drop this file again" };
+      const thumb = URL.createObjectURL(it.file);
+      thumbs.current.push(thumb);
+      return { ...it, thumb };
+    },
+  });
 
   const addFiles = async (fileList) => {
     // dropping a file again replaces its row when it was revised since (or

@@ -18,6 +18,7 @@ import FootageUpload from "./FootageUpload.jsx";
 import LogoUpload from "./LogoUpload.jsx";
 import ElementUpload from "./ElementUpload.jsx";
 import StockUpload from "./StockUpload.jsx";
+import useKeptQueue from "./useKeptQueue";
 import UploadProgress from "./UploadProgress";
 import useUploadRun from "./useUploadRun";
 
@@ -71,6 +72,14 @@ function Admin({ user, setPage }) {
   }, [user]);
 
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+  // the queue comes back after a refresh
+  useKeptQueue("vector", items, setItems, {
+    revive: (it) => {
+      const thumb = it.jpg ? URL.createObjectURL(it.jpg) : null;
+      if (thumb) urls.current.push(thumb);
+      return { ...it, thumb };
+    },
+  });
 
   const update = (base, patch) =>
     setItems((list) => list.map((it) => (it.base === base ? { ...it, ...patch } : it)));

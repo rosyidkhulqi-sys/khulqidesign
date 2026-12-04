@@ -7,6 +7,7 @@ import BatchField from "./BatchField";
 import { openBatch } from "./batches";
 import UploadProgress from "./UploadProgress";
 import useUploadRun from "./useUploadRun";
+import useKeptQueue from "./useKeptQueue";
 
 // clips published at the same time (video files are big)
 const CLIPS_AT_ONCE = 2;
@@ -39,6 +40,13 @@ function FootageUpload({ onPublished }) {
 
   const update = (base, patch) => setItems((list) => list.map((it) => (it.base === base ? { ...it, ...patch } : it)));
 
+  // the queue comes back after a refresh; each clip is read again
+  useKeptQueue("footage", items, setItems, {
+    skip: ["playable"],
+    revive: (it) => (it.status === "ready" ? { ...it, playable: null, status: "reading", message: "Reading clip" } : { ...it, playable: null }),
+    afterRestore: (rows) => readClips(rows.filter((it) => it.status === "reading"), true),
+  });
+
   const addFiles = async (fileList) => {
     const groups = pairFootage([...fileList]).filter((g) => !items.some((it) => it.base === g.base));
     const fresh = groups.map((g) => ({
@@ -54,7 +62,12 @@ function FootageUpload({ onPublished }) {
       progress: 0,
     }));
     setItems((list) => [...list, ...fresh]);
+    await readClips(fresh);
+  };
 
+  // each clip's playable file, preview, frame rate and metadata (kept clips
+  // keep the title and keywords they had: only the preview is made again)
+  const readClips = async (fresh, kept = false) => {
     for (const item of fresh) {
       const playable = await findPlayable(item.files);
       if (!playable) {
@@ -66,6 +79,10 @@ function FootageUpload({ onPublished }) {
       }
       const preview = URL.createObjectURL(playable.file);
       urls.current.push(preview);
+      if (kept) {
+        update(item.base, { playable, preview, status: "ready", message: "Kept from before the refresh" });
+        continue;
+      }
       const [meta, fps] = await Promise.all([
         readFootageMeta(item.files.find((f) => /\.mp4$/i.test(f.name)) ?? item.files[0]).catch(() => null),
         measureFps(playable.file).catch(() => null),

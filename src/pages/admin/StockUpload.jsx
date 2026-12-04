@@ -10,6 +10,7 @@ import { prepareKit } from "./mockupKitUpload";
 import KeywordChips from "./KeywordChips";
 import UploadProgress from "./UploadProgress";
 import useUploadRun from "./useUploadRun";
+import useKeptQueue from "./useKeptQueue";
 import { MOCKUP_CATEGORY_OPTIONS, PHOTO_CATEGORY_OPTIONS } from "../../data/stockCategories";
 
 // photos and mockups published at the same time
@@ -34,6 +35,22 @@ function StockUpload({ kind, onPublished }) {
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
   const update = (base, patch) => setItems((list) => list.map((it) => (it.base === base ? { ...it, ...patch } : it)));
+
+  // the queue comes back after a refresh; a mockup's Create kit is made again
+  useKeptQueue(kind, items, setItems, {
+    skip: ["kit", "kitPreview"],
+    revive: (it) => {
+      const thumb = it.jpg ? URL.createObjectURL(it.jpg) : null;
+      if (thumb) urls.current.push(thumb);
+      return { ...it, thumb, ...(kind === "mockup" && it.status === "ready" ? { status: "reading", kit: null } : {}) };
+    },
+    afterRestore: async (rows) => {
+      if (kind !== "mockup") return;
+      for (const item of rows.filter((it) => it.status === "reading")) {
+        update(item.base, { ...(await makeKit(item)), status: "ready" });
+      }
+    },
+  });
 
   const addFiles = async (dropped) => {
     const fresh = groupFiles(kind, dropped)

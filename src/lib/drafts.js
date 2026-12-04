@@ -30,3 +30,4 @@ const run = async (mode, work) => {
 export const loadDraft = (key) => run("readonly", (s) => s.get(key)).catch(() => null);
 export const saveDraft = (key, value) => run("readwrite", (s) => s.put(value, key)).catch(() => {});
 export const clearDraft = (key) => run("readwrite", (s) => s.delete(key)).catch(() => {});
+export const draftKeys = () => run("readonly", (s) => s.getAllKeys()).catch(() => []);
