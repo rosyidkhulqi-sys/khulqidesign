@@ -432,11 +432,15 @@ export async function removeBackground(file, onStep, options) {
   const bitmap = await bitmapOf(file, 4096);
   const { width: w, height: h } = bitmap;
 
-  // a logo or graphic on a plain background: cut by color, no model needed
-  const flat = flatBackgroundOf(bitmap);
+  // a logo or graphic on a plain background: cut by color, no model needed.
+  // "Clear enclosed areas too" hands it to the AI model instead, as
+  // Photoshop's Remove Background does: it knows the subject's shape, so the
+  // gap between legs goes and skin near the background's color stays (by
+  // color alone the two can't be told apart)
+  const flat = clearEnclosed ? null : flatBackgroundOf(bitmap);
   if (flat) {
     onStep?.("Finding the subject", 0);
-    return keyOutBackground(bitmap, flat, onStep, cropToSubject, clearEnclosed);
+    return keyOutBackground(bitmap, flat, onStep, cropToSubject, false);
   }
 
   onStep?.("Loading the AI model", 0);
