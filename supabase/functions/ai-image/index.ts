@@ -16,6 +16,41 @@ const SIZES = new Set(["1:1", "4:5", "3:4", "9:16", "16:9", "3:2", "4:3"]);
 
 let chosen: string | null = null;
 
+// OpenRouter (preferred when OPENROUTER_API_KEY is set): one key for many image
+// models; OPENROUTER_IMAGE_MODEL picks one, Gemini's image model by default.
+const OR_API = "https://openrouter.ai/api/v1/chat/completions";
+// deno-lint-ignore no-explicit-any
+async function viaOpenRouter(key: string, parts: any[], size: string, tally: any) {
+  const model = Deno.env.get("OPENROUTER_IMAGE_MODEL")?.trim() || "google/gemini-2.5-flash-image";
+  tally.model = model;
+  const content = parts.map((p) =>
+    p.inlineData ? { type: "image_url", image_url: { url: `data:${p.inlineData.mimeType};base64,${p.inlineData.data}` } } : { type: "text", text: p.text }
+  );
+  const res = await fetch(OR_API, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "HTTP-Referer": "https://khulqidesign.com", "X-Title": "Khulqidesign" },
+    body: JSON.stringify({ model, messages: [{ role: "user", content }], modalities: ["image", "text"], image_config: { aspect_ratio: size } }),
+  });
+  const out = await res.json();
+  if (!res.ok || out?.error) {
+    const raw = JSON.stringify(out?.error ?? out).slice(0, 600);
+    const status = res.ok ? out?.error?.code : res.status;
+    if (status === 402) throw Object.assign(new Error(`OpenRouter: no credits left. Add credits at openrouter.ai/settings/credits. ${raw}`), { code: "needs_billing" });
+    throw Object.assign(new Error(`${model}: ${status} ${raw}`), { code: status === 429 ? "rate_limited" : undefined });
+  }
+  tally.input = out.usage?.prompt_tokens ?? 0;
+  tally.output = out.usage?.completion_tokens ?? 0;
+  const msg = out.choices?.[0]?.message ?? {};
+  const url = msg.images?.[0]?.image_url?.url;
+  if (!url) {
+    const why = out.choices?.[0]?.finish_reason ?? "no image";
+    throw Object.assign(new Error(`No picture came back (${why}). ${String(msg.content ?? "").slice(0, 300)}`), {
+      code: /safety|content_filter|block/i.test(why) ? "refused" : undefined,
+    });
+  }
+  return { model, image: url as string };
+}
+
 // the image models this key can call with generateContent, best first
 async function imageModel(key: string) {
   const pinned = Deno.env.get("GEMINI_IMAGE_MODEL")?.trim();
@@ -68,11 +103,6 @@ Deno.serve(async (req) => {
     const hint = String(body?.style?.hint ?? "").slice(0, 160);
     const code = String(body?.style?.code ?? "");
 
-    const key = Deno.env.get("GEMINI_API_KEY");
-    if (!key) return reply({ error: "not_configured", detail: "GEMINI_API_KEY is not set in the function secrets." }, 503, origin);
-    const model = await imageModel(key);
-    tally.model = model;
-
     const ref = code ? await reference(code) : null;
     const parts: unknown[] = [];
     if (ref) {
@@ -81,22 +111,32 @@ Deno.serve(async (req) => {
     }
     parts.push({ text: `Make one picture: ${prompt}.${hint ? ` Style: ${hint}.` : ""} No text, letters, logos or watermarks unless asked.` });
 
-    const res = await fetch(`${API}/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: size } },
-      }),
-    });
-    const out = await res.json();
-    if (!res.ok) {
-      const raw = JSON.stringify(out?.error ?? out);
-      // a free key's image quota is 0: the model needs billing on the project
-      if (res.status === 429 && /free_tier[\s\S]*limit: 0/.test(raw)) {
-        throw Object.assign(new Error(`${model} isn't open on Gemini's free tier. Set up billing on the Khulqidesign project in Google AI Studio, then try again.`), { code: "needs_billing" });
-      }
-      throw Object.assign(new Error(`${model}: ${res.status} ${raw.slice(0, 600)}`), { code: res.status === 429 ? "rate_limited" : undefined });
+    let model: string, image: string;
+    const orKey = Deno.env.get("OPENROUTER_API_KEY");
+    if (orKey) {
+      ({ model, image } = await viaOpenRouter(orKey, parts, size, tally));
+    } else {
+      const key = Deno.env.get("GEMINI_API_KEY");
+      if (!key) return reply({ error: "not_configured", detail: "Set OPENROUTER_API_KEY (or GEMINI_API_KEY) in the function secrets." }, 503, origin);
+      model = await imageModel(key);
+      tally.model = model;
+
+      const res = await fetch(`${API}/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts }],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: size } },
+        }),
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        const raw = JSON.stringify(out?.error ?? out);
+        // a free key's image quota is 0: the model needs billing on the project
+        if (res.status === 429 && /free_tier[\s\S]*limit: 0/.test(raw)) {
+          throw Object.assign(new Error(`${model} isn't open on Gemini's free tier. Set up billing on the Khulqidesign project in Google AI Studio, then try again.`), { code: "needs_billing" });
+        }
+        throw Object.assign(new Error(`${model}: ${res.status} ${raw.slice(0, 600)}`), { code: res.status === 429 ? "rate_limited" : undefined });
     }
 
     const u = out.usageMetadata ?? {};
@@ -111,7 +151,8 @@ Deno.serve(async (req) => {
         code: /SAFETY|BLOCK|PROHIBITED/i.test(why) ? "refused" : undefined,
       });
     }
-    const image = `data:${img.inlineData.mimeType ?? "image/png"};base64,${img.inlineData.data}`;
+    image = `data:${img.inlineData.mimeType ?? "image/png"};base64,${img.inlineData.data}`;
+    }
 
     // the picture itself isn't kept in the log (too big): the request is
     const id = await logGeneration({ user_id: who.userId, kind: "image", prompt, brief: { size, style: hint, code }, result: { model } }, tally, started);
