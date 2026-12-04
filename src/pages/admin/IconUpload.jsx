@@ -1,5 +1,6 @@
 // The Icons tab on /admin: pick or create a set, drop SVGs, publish.
 import { askConfirm } from "../../lib/confirm";
+import { reasonOf } from "./uploadErrors";
 import { useEffect, useRef, useState } from "react";
 import BatchField from "./BatchField";
 import { openBatch } from "./batches";
@@ -285,7 +286,7 @@ function IconUpload({ onPublished }) {
           update(item.key, { status: "done", progress: 1, message: `Published as ${code}` });
           published += 1;
         } catch (e) {
-          update(item.key, { status: "failed", message: e.message });
+          update(item.key, { status: "failed", message: reasonOf(e.message) });
           failed += 1;
         }
       }

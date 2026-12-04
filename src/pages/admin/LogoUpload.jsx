@@ -3,6 +3,7 @@
 // and a USD price for Exclusive logos.
 import { useEffect, useRef, useState } from "react";
 import DoneNote from "./DoneNote";
+import { reasonOf } from "./uploadErrors";
 import BatchField from "./BatchField";
 import { openBatch } from "./batches";
 import UploadProgress from "./UploadProgress";
@@ -102,7 +103,7 @@ function LogoUpload({ onPublished }) {
         update(item.base, { status: "done", progress: 1, message: `Published as ${code}` });
         published += 1;
       } catch (e) {
-        update(item.base, { status: "failed", message: e.message });
+        update(item.base, { status: "failed", message: reasonOf(e.message) });
       }
     });
     // the published cards go, a Done note stays (as on The Noun Project)

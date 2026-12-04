@@ -4,6 +4,7 @@
 // database and the r2-sign function check the role again on every write.
 import { useEffect, useRef, useState } from "react";
 import DoneNote from "./DoneNote";
+import { reasonOf } from "./uploadErrors";
 import FontUpload from "./FontUpload";
 import BatchField from "./BatchField";
 import { openBatch } from "./batches";
@@ -158,7 +159,7 @@ function Admin({ user, setPage }) {
         update(item.base, { status: "done", progress: 1, message: `Published as ${code}` });
         published += 1;
       } catch (e) {
-        update(item.base, { status: "error", message: e.message });
+        update(item.base, { status: "error", message: reasonOf(e.message) });
       }
     });
     // the published cards go, a Done note stays (as on The Noun Project)

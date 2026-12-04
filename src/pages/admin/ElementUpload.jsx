@@ -2,6 +2,7 @@
 // JPG files; each one is an element or a background (JPGs start as backgrounds).
 import { useEffect, useRef, useState } from "react";
 import DoneNote from "./DoneNote";
+import { reasonOf } from "./uploadErrors";
 import BatchField from "./BatchField";
 import { openBatch } from "./batches";
 import UploadProgress from "./UploadProgress";
@@ -136,7 +137,7 @@ function ElementUpload({ onPublished }) {
         const info = await readElement(copy);
         update(item.base, { ...info, file: copy, thumb: URL.createObjectURL(copy), status: "ready", message: `${info.width} × ${info.height}` });
       } catch (e) {
-        update(item.base, { status: "failed", message: e.message });
+        update(item.base, { status: "failed", message: reasonOf(e.message) });
       }
     }
   };
@@ -170,7 +171,7 @@ function ElementUpload({ onPublished }) {
         update(item.base, { status: "done", progress: 1, message: `Published as ${code}` });
         published += 1;
       } catch (e) {
-        update(item.base, { status: "failed", message: e.message });
+        update(item.base, { status: "failed", message: reasonOf(e.message) });
       }
     });
     // the published cards go, a Done note stays (as on The Noun Project)

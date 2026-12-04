@@ -4,16 +4,13 @@
 // Google Drive's upload panel does, so it's clear which ones to try again.
 // It shows after every run, even one where nothing went up.
 
+import { reasonOf } from "./uploadErrors";
+
 const FAILED = new Set(["error", "failed"]);
 // the first few by name; the rest are counted
 const SHOWN = 8;
 
 const nameOf = (it) => it.base ?? it.key ?? it.title ?? "Untitled";
-// the browser's words for a lost connection ("Failed to fetch" in Chrome,
-// "Load failed" in Safari), said plainly
-const reasonOf = (message = "") =>
-  /failed to fetch|load failed|network|timed? ?out|aborted/i.test(message) ? "Connection lost or too slow" : message;
-
 function DoneNote({ finished, noun, items = [], onClose }) {
   if (!finished) return null;
   const { published, where } = finished;
