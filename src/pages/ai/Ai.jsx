@@ -49,10 +49,31 @@ const imageTools = {
 };
 
 const kinds = [
+  ["logo", "Logo"],
   ["image", "Image"],
   ["video", "Video"],
   ["template", "Template"],
 ];
+
+// a short guide per tab: what to write, and examples that fill the box
+const guides = {
+  logo: {
+    placeholder: "Your brand name and what it does, like “Senja, a coffee roaster”",
+    examples: ["Senja, a coffee roaster", "Northline, a travel agency", "Bloom, a flower shop"],
+  },
+  image: {
+    placeholder: "Describe the artwork, like “a flat illustration of a city park in spring”",
+    examples: ["A flat city park in spring", "Hand-drawn autumn leaves pattern", "Bauhaus shapes in red and blue"],
+  },
+  video: {
+    placeholder: "Describe the motion, like “the clouds drift slowly to the right”",
+    examples: ["Clouds drift slowly to the right", "Leaves fall and sway", "Gentle zoom into the scene"],
+  },
+  template: {
+    placeholder: "Describe the design, like “a Ramadan sale poster in green and gold”",
+    examples: ["A Ramadan sale poster in green and gold", "An Instagram post for a coffee shop opening", "A school event flyer for parents"],
+  },
+};
 
 // a line icon per tool, in the site's 24px / 1.8 stroke style
 const glyphs = {
@@ -205,7 +226,7 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
       {/* one prompt for every tool, as on Magnific */}
       <form className="ai-prompt" onSubmit={generate}>
         <div className="ai-kinds" role="radiogroup" aria-label="What to create">
-          {(isAdmin ? [["logo", "Logo"], ...kinds] : kinds).map(([id, label]) => (
+          {kinds.map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -226,13 +247,22 @@ function Ai({ setPage, user = null, animateIcon = null, openInCreate }) {
           <input
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Describe what you want to create, like “a Ramadan sale poster in green and gold”"
+            placeholder={guides[kind]?.placeholder ?? guides.template.placeholder}
             aria-label="Describe what you want to create"
           />
           <button type="submit" className="ai-generate" disabled={!canGenerate}>
             {made?.busy ? "Designing…" : "Generate"}
           </button>
         </div>}
+        {/* a guide for a first try: an example fills the box, ready to edit */}
+        {!logoOpen && guides[kind] && (
+          <div className="ai-examples">
+            <span>Try</span>
+            {guides[kind].examples.map((x) => (
+              <button key={x} type="button" onClick={() => setPrompt(x)}>{x}</button>
+            ))}
+          </div>
+        )}
         {templateOpen && <TemplateBrief brief={brief} onChange={setBrief} />}
         {templateOpen && !made && (
           <p className="ai-note">
